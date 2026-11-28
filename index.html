@@ -4,33 +4,35 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ficha Pathfinder 2e</title>
+<meta name="claude:viewport-fit-sides" content="cover">
 <style>
 :root{
-  --bg:#f4f1ea; --card:#fffdf8; --ink:#2a2420; --muted:#7a6f66; --line:#d9d0c3;
-  --accent:#8b2e1f; --accent-ink:#fff; --field:#fff; --out:#f1e6d6; --focus:#c2702a;
+  --bg:#e8eaee; --card:#fbfbfc; --ink:#1f2330; --muted:#6a7080; --line:#cfd3dc;
+  --accent:#7d1f33; --accent-ink:#fff; --field:#fff; --out:#efe3e6; --focus:#b5475e;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#1b1917; --card:#252220; --ink:#ece6df; --muted:#a39a90; --line:#3d3833;
-    --accent:#d0674f; --accent-ink:#1b1917; --field:#1f1c1a; --out:#3a2f27; --focus:#e09a4f;
+    --bg:#15171c; --card:#1e2128; --ink:#e6e8ee; --muted:#9aa0ae; --line:#353a45;
+    --accent:#e27a8d; --accent-ink:#15171c; --field:#191c22; --out:#3a2730; --focus:#e27a8d; color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#1b1917; --card:#252220; --ink:#ece6df; --muted:#a39a90; --line:#3d3833;
-  --accent:#d0674f; --accent-ink:#1b1917; --field:#1f1c1a; --out:#3a2f27; --focus:#e09a4f;
+  --bg:#15171c; --card:#1e2128; --ink:#e6e8ee; --muted:#9aa0ae; --line:#353a45;
+  --accent:#e27a8d; --accent-ink:#15171c; --field:#191c22; --out:#3a2730; --focus:#e27a8d; color-scheme:dark;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.toolbar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;
-  padding:10px 16px;background:var(--card);border-bottom:1px solid var(--line)}
+.toolbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;
+  padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));background:var(--card);border-bottom:1px solid var(--line)}
 .toolbar h1{font-size:16px;margin:0;letter-spacing:.02em}
 .toolbar .actions{display:flex;flex-wrap:wrap;gap:6px}
 button,.btn{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--field);color:var(--ink);
   border-radius:6px;padding:5px 10px}
 button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 button:hover,.btn:hover{border-color:var(--focus)}
-main{max-width:1200px;margin:0 auto;padding:16px;display:grid;gap:14px;
+main{max-width:1200px;margin:0 auto;padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:14px;
   grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
 section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
 section.wide{grid-column:1/-1}
@@ -83,6 +85,12 @@ select.prof[data-r="0"]{color:var(--muted)}
 .slot{text-align:center;font-size:11px;color:var(--muted)}
 .slot div{display:flex;gap:2px}
 .stat-line{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#io{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;
+  padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+#io .box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;width:min(640px,100%);display:grid;gap:8px}
+#io textarea{min-height:240px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace}
+#io .btns{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 @media print{
   .toolbar,.no-print,.del{display:none!important}
   body{background:#fff}
@@ -96,10 +104,24 @@ select.prof[data-r="0"]{color:var(--muted)}
   <div class="actions">
     <button id="btn-new">Nova ficha</button>
     <button id="btn-export">Exportar</button>
-    <label class="btn">Importar<input type="file" id="file-import" accept=".json,application/json" hidden></label>
-    <button id="btn-print">Imprimir</button>
+    <button id="btn-import">Importar</button>
   </div>
 </header>
+
+<div id="io" hidden>
+  <div class="box" role="dialog" aria-labelledby="io-title">
+    <h2 id="io-title"></h2>
+    <p class="note" id="io-help" style="margin:0"></p>
+    <textarea id="io-text" spellcheck="false"></textarea>
+    <div class="btns">
+      <label class="btn" id="io-file-lbl">Escolher arquivo .json<input type="file" id="io-file" accept=".json,application/json" hidden></label>
+      <button id="io-copy">Copiar</button>
+      <button id="io-load" class="primary">Carregar ficha</button>
+      <button id="io-close">Fechar</button>
+    </div>
+    <p class="note" id="io-msg" style="margin:0"></p>
+  </div>
+</div>
 
 <main>
   <section class="wide">
@@ -429,30 +451,64 @@ function onChange(e){
 document.getElementById('strikes').addEventListener('click', e => {
   const i = e.target.dataset.del;
   if (i === undefined) return;
-  if (!confirm('Remover este ataque?')) return;
+  if (!armed(e.target, 'Remover?')) return;
   state.strikes.splice(+i, 1); save(); renderStrikes(); compute();
 });
 document.getElementById('add-strike').onclick = () => { state.strikes.push(newStrike()); save(); renderStrikes(); compute(); };
-document.getElementById('btn-new').onclick = () => {
-  if (!confirm('Começar uma ficha nova? A atual será apagada deste navegador (exporte antes se quiser guardar).')) return;
+// pede um segundo clique em vez de confirm()
+function armed(btn, label){
+  if (btn.classList.contains('armed')) return true;
+  const old = btn.textContent;
+  btn.classList.add('armed'); btn.textContent = label;
+  setTimeout(() => { btn.classList.remove('armed'); btn.textContent = old; }, 3000);
+  return false;
+}
+document.getElementById('btn-new').onclick = e => {
+  if (!armed(e.currentTarget, 'Apagar a atual?')) return;
   state = blank(); save(); fillInputs(); compute();
+  e.currentTarget.classList.remove('armed'); e.currentTarget.textContent = 'Nova ficha';
 };
-document.getElementById('btn-export').onclick = () => {
-  const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = ((state.f.name || 'personagem').replace(/[^\w\- ]+/g,'').trim() || 'personagem') + '.json';
-  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+const io = id => document.getElementById(id);
+function openIO(mode){
+  const exp = mode === 'export';
+  io('io-title').textContent = exp ? 'Exportar ficha' : 'Importar ficha';
+  io('io-help').textContent = exp
+    ? 'Copie o texto abaixo e guarde num arquivo ou mensagem. Para recuperar, use Importar.'
+    : 'Cole aqui o texto exportado, ou escolha um arquivo .json. A ficha atual será substituída.';
+  io('io-text').value = exp ? JSON.stringify(state, null, 2) : '';
+  io('io-text').readOnly = exp;
+  io('io-copy').hidden = !exp;
+  io('io-load').hidden = exp; io('io-file-lbl').hidden = exp;
+  io('io-msg').textContent = '';
+  io('io').hidden = false;
+  if (exp) io('io-text').select(); else io('io-text').focus();
+}
+io('btn-export').onclick = () => openIO('export');
+io('btn-import').onclick = () => openIO('import');
+io('io-close').onclick = () => io('io').hidden = true;
+io('io').addEventListener('click', e => { if (e.target.id === 'io') io('io').hidden = true; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') io('io').hidden = true; });
+io('io-copy').onclick = () => {
+  const t = io('io-text');
+  navigator.clipboard.writeText(t.value)
+    .then(() => io('io-msg').textContent = 'Copiado.')
+    .catch(() => { t.select(); io('io-msg').textContent = 'Texto selecionado: use Ctrl+C (ou Copiar no celular).'; });
 };
-document.getElementById('file-import').onchange = e => {
-  const file = e.target.files[0]; if (!file) return;
-  file.text().then(t => {
-    const s = JSON.parse(t);
+io('io-file').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => { io('io-text').value = t; io('io-msg').textContent = 'Arquivo lido. Clique em Carregar ficha.'; })
+    .finally(() => e.target.value = '');
+};
+io('io-load').onclick = () => {
+  try {
+    const s = JSON.parse(io('io-text').value);
     if (!s || typeof s.f !== 'object' || !Array.isArray(s.strikes)) throw new Error();
     state = s; save(); fillInputs(); compute();
-  }).catch(() => alert('Arquivo inválido.')).finally(() => e.target.value = '');
+    io('io').hidden = true;
+  } catch (err) {
+    io('io-msg').textContent = 'Não consegui ler esse texto. Cole exatamente o que foi exportado.';
+  }
 };
-document.getElementById('btn-print').onclick = () => window.print();
 
 fillInputs(); compute();
 </script>
