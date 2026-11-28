@@ -1,0 +1,10 @@
+# Ficha Pathfinder 2e
+
+Ficha de personagem editável para Pathfinder 2ª edição (regras originais, pré-Remaster).
+É um único arquivo `index.html`: abra no navegador e preencha.
+
+- Atributos por valor (10, 12, 14…), com o modificador calculado sozinho.
+- Proficiência D/T/E/M/L: destreinado soma +0, os outros somam +2/+4/+6/+8 mais o nível.
+- Cálculo automático de PV máximo, CA, salvamentos, Percepção, perícias, CD de classe, ataque e CD de magia, ataques (com penalidade de ataques múltiplos) e dano.
+- A penalidade de teste da armadura entra sozinha em Acrobacia, Atletismo, Furtividade e Ladroagem.
+- Salva sozinha no navegador. Use **Exportar**/**Importar** para guardar a ficha em arquivo `.json` ou passar para outro computador.

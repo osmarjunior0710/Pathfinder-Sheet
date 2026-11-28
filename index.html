@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ficha Pathfinder 2e</title>
+<style>
+:root{
+  --bg:#f4f1ea; --card:#fffdf8; --ink:#2a2420; --muted:#7a6f66; --line:#d9d0c3;
+  --accent:#8b2e1f; --accent-ink:#fff; --field:#fff; --out:#f1e6d6; --focus:#c2702a;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1b1917; --card:#252220; --ink:#ece6df; --muted:#a39a90; --line:#3d3833;
+    --accent:#d0674f; --accent-ink:#1b1917; --field:#1f1c1a; --out:#3a2f27; --focus:#e09a4f;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1b1917; --card:#252220; --ink:#ece6df; --muted:#a39a90; --line:#3d3833;
+  --accent:#d0674f; --accent-ink:#1b1917; --field:#1f1c1a; --out:#3a2f27; --focus:#e09a4f;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.toolbar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;
+  padding:10px 16px;background:var(--card);border-bottom:1px solid var(--line)}
+.toolbar h1{font-size:16px;margin:0;letter-spacing:.02em}
+.toolbar .actions{display:flex;flex-wrap:wrap;gap:6px}
+button,.btn{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--field);color:var(--ink);
+  border-radius:6px;padding:5px 10px}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button:hover,.btn:hover{border-color:var(--focus)}
+main{max-width:1200px;margin:0 auto;padding:16px;display:grid;gap:14px;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+section.wide{grid-column:1/-1}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin:0 0 10px}
+h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:12px 0 6px}
+label.f{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--muted);min-width:0}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);
+  border-radius:5px;padding:4px 6px;width:100%;min-width:0}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--focus);outline-offset:-1px;border-color:transparent}
+input[type=number]{text-align:center;-moz-appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input[type=checkbox]{width:auto}
+textarea{resize:vertical;min-height:70px}
+.grid{display:grid;gap:8px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g6{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media (max-width:520px){.g6{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.big{font-size:20px;font-weight:700;text-align:center;background:var(--out);border-radius:6px;padding:4px 0;display:block}
+output{display:block;text-align:center;font-weight:700;background:var(--out);border-radius:5px;padding:4px 2px}
+.attr-box{text-align:center}
+.attr-box .mod{font-size:18px;font-weight:700;background:var(--out);border-radius:6px;margin-top:4px;padding:2px 0}
+.attr-box b{display:block;font-size:12px;letter-spacing:.06em}
+.rows{display:grid;gap:4px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 2.8rem 3.4rem 2.8rem 2.8rem 3.2rem;gap:4px;align-items:center}
+.row.head{font-size:10px;color:var(--muted);text-transform:uppercase;text-align:center}
+.row.head span:first-child{text-align:left}
+.row .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .attr{text-align:center;font-size:11px;color:var(--muted)}
+.row select,.row input{padding:3px 2px;text-align:center}
+.row .lbl input{text-align:left;padding:3px 6px}
+select.prof{font-weight:600}
+select.prof[data-r="0"]{color:var(--muted)}
+.note{font-size:11px;color:var(--muted);margin:6px 0 0}
+.strike{border:1px solid var(--line);border-radius:8px;padding:8px;display:grid;gap:6px;margin-bottom:8px}
+.strike .top{display:grid;grid-template-columns:minmax(0,1fr) 4rem 4.2rem 3rem auto;gap:6px;align-items:end}
+.strike .dmg{display:grid;grid-template-columns:4.5rem auto 3rem 4.5rem minmax(0,1fr);gap:6px;align-items:end}
+.strike .res{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;background:var(--out);border-radius:6px;padding:5px 8px}
+.strike .res b{font-size:15px}
+.chk{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted);white-space:nowrap;padding-bottom:5px}
+.del{padding:3px 8px;color:var(--muted)}
+@media (max-width:520px){
+  .row{grid-template-columns:minmax(0,1fr) 2rem 2.9rem 2.3rem 2.3rem 2.7rem;gap:3px}
+  .row .lbl{font-size:13px}
+  .strike .top{grid-template-columns:minmax(0,1fr) 4rem 4.2rem}
+  .strike .dmg{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+.slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.slot{text-align:center;font-size:11px;color:var(--muted)}
+.slot div{display:flex;gap:2px}
+.stat-line{display:flex;justify-content:space-between;align-items:center;gap:8px}
+@media print{
+  .toolbar,.no-print,.del{display:none!important}
+  body{background:#fff}
+  section{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header class="toolbar">
+  <h1>Ficha Pathfinder 2e</h1>
+  <div class="actions">
+    <button id="btn-new">Nova ficha</button>
+    <button id="btn-export">Exportar</button>
+    <label class="btn">Importar<input type="file" id="file-import" accept=".json,application/json" hidden></label>
+    <button id="btn-print">Imprimir</button>
+  </div>
+</header>
+
+<main>
+  <section class="wide">
+    <h2>Personagem</h2>
+    <div class="grid g4">
+      <label class="f">Nome<input data-k="name"></label>
+      <label class="f">Jogador<input data-k="player"></label>
+      <label class="f">Ancestralidade<input data-k="ancestry"></label>
+      <label class="f">Herança<input data-k="heritage"></label>
+      <label class="f">Background<input data-k="background"></label>
+      <label class="f">Classe<input data-k="class"></label>
+      <label class="f">Tendência<input data-k="alignment"></label>
+      <label class="f">Divindade<input data-k="deity"></label>
+      <label class="f">Nível<input type="number" min="1" max="20" data-k="level"></label>
+      <label class="f">XP<input type="number" data-k="xp"></label>
+      <label class="f">Tamanho<input data-k="size"></label>
+      <label class="f">Pontos de Herói<input type="number" min="0" max="3" data-k="hero"></label>
+    </div>
+  </section>
+
+  <section class="wide">
+    <h2>Atributos</h2>
+    <div class="grid g6" id="attrs"></div>
+    <p class="note">Digite o valor do atributo (10, 12, 14…). O modificador é calculado sozinho.</p>
+  </section>
+
+  <section>
+    <h2>Pontos de Vida</h2>
+    <div class="grid g3">
+      <label class="f">PV Ancestralidade<input type="number" data-k="hp.anc"></label>
+      <label class="f">PV Classe / nível<input type="number" data-k="hp.cls"></label>
+      <label class="f">PV extra<input type="number" data-k="hp.extra" title="Ex.: talento Robustez"></label>
+    </div>
+    <div class="grid g3" style="margin-top:8px">
+      <label class="f">PV Máximo<span class="big" data-out="hp.max"></span></label>
+      <label class="f">PV Atual<input type="number" data-k="hp.cur" class="big" style="padding:4px"></label>
+      <label class="f">PV Temporário<input type="number" data-k="hp.temp" class="big" style="padding:4px"></label>
+    </div>
+    <div class="grid g3" style="margin-top:8px">
+      <label class="f">Morrendo<input type="number" min="0" max="4" data-k="dying"></label>
+      <label class="f">Ferido<input type="number" min="0" max="3" data-k="wounded"></label>
+      <label class="f">Condenado<input type="number" min="0" max="3" data-k="doomed"></label>
+    </div>
+    <p class="note">Máximo = PV ancestralidade + (PV classe + mod. CON) × nível + extra.</p>
+    <h3>Outros</h3>
+    <div class="grid g2">
+      <label class="f">Deslocamento<input data-k="speed"></label>
+      <label class="f">Sentidos<input data-k="senses"></label>
+      <label class="f">Resistências<input data-k="resist"></label>
+      <label class="f">Fraquezas / Imunidades<input data-k="weak"></label>
+    </div>
+  </section>
+
+  <section>
+    <h2>Defesa</h2>
+    <div class="stat-line">
+      <div style="flex:1">
+        <div class="grid g4">
+          <label class="f">Armadura<select class="prof" data-k="ac.prof"></select></label>
+          <label class="f">Limite DES<input type="number" data-k="ac.cap" placeholder="—" title="Deixe vazio se não houver limite"></label>
+          <label class="f">Item<input type="number" data-k="ac.item"></label>
+          <label class="f">Outros<input type="number" data-k="ac.misc"></label>
+        </div>
+      </div>
+      <label class="f" style="width:4.5rem">CA<span class="big" data-out="ac"></span></label>
+    </div>
+    <div class="grid g4" style="margin-top:8px">
+      <label class="f">Escudo (bônus)<input type="number" data-k="shield.bonus"></label>
+      <label class="f">Dureza<input type="number" data-k="shield.hard"></label>
+      <label class="f">PV escudo<input data-k="shield.hp" placeholder="atual/máx"></label>
+      <label class="f">CA c/ escudo<output data-out="ac.shield"></output></label>
+    </div>
+    <div class="grid g2" style="margin-top:8px">
+      <label class="f">Armadura usada<input data-k="armor.name"></label>
+      <label class="f">Penalidade de teste<input type="number" data-k="armor.check" title="Valor negativo, ex.: -2. Deixe 0 se tiver a FOR mínima."></label>
+    </div>
+    <p class="note">CA = 10 + DES (até o limite) + proficiência + item. A penalidade de teste é aplicada sozinha em Acrobacia, Atletismo, Furtividade e Ladroagem.</p>
+
+    <h3>Salvamentos e Percepção</h3>
+    <div class="rows" id="saves"></div>
+  </section>
+
+  <section>
+    <h2>Perícias</h2>
+    <div class="rows" id="skills"></div>
+    <p class="note">D destreinado (+0) · T treinado (+2 + nível) · E especialista (+4 + nível) · M mestre (+6 + nível) · L lendário (+8 + nível)</p>
+  </section>
+
+  <section>
+    <h2>Classe e Magia</h2>
+    <div class="rows" id="classdc"></div>
+    <h3>Conjuração</h3>
+    <div class="grid g4">
+      <label class="f">Tradição<input data-k="spell.trad" placeholder="Arcana…"></label>
+      <label class="f">Atributo<select data-k="spell.attr" class="attrsel"></select></label>
+      <label class="f">Prof.<select class="prof" data-k="spell.prof"></select></label>
+      <label class="f">Outros<input type="number" data-k="spell.misc"></label>
+    </div>
+    <div class="grid g2" style="margin-top:8px">
+      <label class="f">Ataque mágico<span class="big" data-out="spell.atk"></span></label>
+      <label class="f">CD de magia<span class="big" data-out="spell.dc"></span></label>
+    </div>
+    <h3>Espaços de magia (total / usados)</h3>
+    <div class="slots" id="slots"></div>
+    <div class="grid g2" style="margin-top:8px">
+      <label class="f">Pontos de Foco (atual)<input type="number" data-k="focus.cur"></label>
+      <label class="f">Pontos de Foco (máx)<input type="number" data-k="focus.max"></label>
+    </div>
+    <label class="f" style="margin-top:8px">Magias conhecidas / preparadas<textarea data-k="spells" rows="6" placeholder="Truques: …&#10;1º: …"></textarea></label>
+  </section>
+
+  <section class="wide">
+    <h2>Ataques</h2>
+    <div id="strikes"></div>
+    <button id="add-strike" class="no-print">+ Adicionar ataque</button>
+    <p class="note">Ataque = mod. do atributo + proficiência + item. Mostra os 3 ataques com a penalidade de ataques múltiplos (−5/−10, ou −4/−8 se ágil).</p>
+  </section>
+
+  <section>
+    <h2>Talentos</h2>
+    <label class="f">Ancestralidade<textarea data-k="feats.anc"></textarea></label>
+    <label class="f">Classe<textarea data-k="feats.cls"></textarea></label>
+    <label class="f">Perícia<textarea data-k="feats.skill"></textarea></label>
+    <label class="f">Gerais<textarea data-k="feats.gen"></textarea></label>
+  </section>
+
+  <section>
+    <h2>Habilidades</h2>
+    <label class="f">Habilidades de classe / ancestralidade<textarea data-k="abilities" rows="8"></textarea></label>
+    <label class="f">Idiomas<textarea data-k="languages" rows="2"></textarea></label>
+  </section>
+
+  <section>
+    <h2>Equipamento</h2>
+    <div class="grid g4">
+      <label class="f">PC<input type="number" data-k="coin.cp"></label>
+      <label class="f">PP<input type="number" data-k="coin.sp"></label>
+      <label class="f">PO<input type="number" data-k="coin.gp"></label>
+      <label class="f">PL<input type="number" data-k="coin.pp"></label>
+    </div>
+    <label class="f" style="margin-top:8px">Itens<textarea data-k="gear" rows="8"></textarea></label>
+    <label class="f">Volume<input data-k="bulk" placeholder="atual / limite"></label>
+  </section>
+
+  <section class="wide">
+    <h2>Anotações</h2>
+    <textarea data-k="notes" rows="8"></textarea>
+  </section>
+</main>
+
+<script>
+const STORE = 'pf2-ficha-v1';
+const ATTRS = ['FOR','DES','CON','INT','SAB','CAR'];
+const ATTR_NAMES = {FOR:'Força',DES:'Destreza',CON:'Constituição',INT:'Inteligência',SAB:'Sabedoria',CAR:'Carisma'};
+const PROF = [['D','Destreinado'],['T','Treinado'],['E','Especialista'],['M','Mestre'],['L','Lendário']];
+// [chave, nome, atributo, nome em inglês, sofre penalidade de armadura]
+const SKILLS = [
+  ['acrobacia','Acrobacia','DES','Acrobatics',1],
+  ['arcanismo','Arcanismo','INT','Arcana'],
+  ['atletismo','Atletismo','FOR','Athletics',1],
+  ['atuacao','Atuação','CAR','Performance'],
+  ['diplomacia','Diplomacia','CAR','Diplomacy'],
+  ['enganacao','Enganação','CAR','Deception'],
+  ['furtividade','Furtividade','DES','Stealth',1],
+  ['intimidacao','Intimidação','CAR','Intimidation'],
+  ['ladroagem','Ladroagem','DES','Thievery',1],
+  ['manufatura','Manufatura','INT','Crafting'],
+  ['medicina','Medicina','SAB','Medicine'],
+  ['natureza','Natureza','SAB','Nature'],
+  ['ocultismo','Ocultismo','INT','Occultism'],
+  ['religiao','Religião','SAB','Religion'],
+  ['sobrevivencia','Sobrevivência','SAB','Survival'],
+  ['sociedade','Sociedade','INT','Society'],
+];
+const SAVES = [['fort','Fortitude','CON'],['ref','Reflexos','DES'],['will','Vontade','SAB'],['perc','Percepção','SAB']];
+const DEFAULTS = {
+  level:1, hero:1, 'hp.anc':8, 'hp.cls':8, 'hp.extra':0, 'ac.prof':1,
+  'fort.prof':1, 'ref.prof':1, 'will.prof':1, 'perc.prof':1,
+  'cdc.attr':'FOR', 'cdc.prof':1, 'spell.attr':'INT', 'spell.prof':0,
+  'lore1.attr':'INT', 'lore2.attr':'INT',
+};
+ATTRS.forEach(a => DEFAULTS['attr.'+a] = 10);
+
+let state = load() || blank();
+
+function blank(){ return { f:{}, strikes:[newStrike('Punho')] }; }
+function newStrike(name=''){ return {name, attr:'FOR', prof:1, item:0, dice:name==='Punho'?'1d4':'1d6', addAttr:true, extra:0, type:name==='Punho'?'C':'', traits:name==='Punho'?'ágil, finesse, não letal, desarmado':'', agile:name==='Punho'}; }
+function load(){ try{ const s = JSON.parse(localStorage.getItem(STORE)); return s && s.f ? s : null; }catch(e){ return null; } }
+function save(){ try{ localStorage.setItem(STORE, JSON.stringify(state)); }catch(e){} }
+
+const v = k => (state.f[k] !== undefined && state.f[k] !== '') ? state.f[k] : (DEFAULTS[k] ?? '');
+const n = k => parseInt(v(k), 10) || 0;
+const mod = a => Math.floor((n('attr.'+a) - 10) / 2);
+const prof = r => { r = parseInt(r,10)||0; return r === 0 ? 0 : r*2 + n('level'); };
+const sg = x => (x >= 0 ? '+' : '') + x;
+
+// ---------- montagem da interface ----------
+const profSel = k => `<select class="prof" data-k="${k}" aria-label="Proficiência">${PROF.map((p,i)=>`<option value="${i}" title="${p[1]}">${p[0]}</option>`).join('')}</select>`;
+const attrSel = k => `<select class="attrsel" data-k="${k}" aria-label="Atributo"></select>`;
+const head = (first) => `<div class="row head"><span>${first}</span><span>Atr</span><span>Prof</span><span>Item</span><span>Outr</span><span>Total</span></div>`;
+function row(key, label, attr, hint){
+  return `<div class="row"><span class="lbl" title="${hint||''}">${label}</span>
+    ${attr ? `<span class="attr">${attr}</span>` : attrSel(key+'.attr')}
+    ${profSel(key+'.prof')}
+    <input type="number" data-k="${key}.item" aria-label="Item">
+    <input type="number" data-k="${key}.misc" aria-label="Outros">
+    <output data-out="${key}"></output></div>`;
+}
+
+document.getElementById('attrs').innerHTML = ATTRS.map(a =>
+  `<label class="f attr-box"><b>${a}</b><span>${ATTR_NAMES[a]}</span>
+   <input type="number" data-k="attr.${a}"><span class="mod" data-out="mod.${a}"></span></label>`).join('');
+document.getElementById('saves').innerHTML = head('') + SAVES.map(s => row(s[0], s[1], s[2])).join('');
+document.getElementById('skills').innerHTML = head('Perícia') +
+  SKILLS.map(s => row(s[0], s[1], s[2], s[3] + (s[4] ? ' · sofre penalidade de armadura' : ''))).join('') +
+  [1,2].map(i => `<div class="row"><span class="lbl"><input data-k="lore${i}.name" placeholder="Conhecimento (…)" aria-label="Conhecimento"></span>
+    ${attrSel('lore'+i+'.attr')}${profSel('lore'+i+'.prof')}
+    <input type="number" data-k="lore${i}.item" aria-label="Item"><input type="number" data-k="lore${i}.misc" aria-label="Outros">
+    <output data-out="lore${i}"></output></div>`).join('');
+document.getElementById('classdc').innerHTML = head('') + row('cdc', 'CD de Classe', null, '10 + atributo-chave + proficiência');
+document.getElementById('slots').innerHTML = Array.from({length:10},(_,i)=>i+1).map(l =>
+  `<label class="slot">${l}º<div><input type="number" data-k="slot.${l}.max" aria-label="Total ${l}º"><input type="number" data-k="slot.${l}.used" aria-label="Usados ${l}º"></div></label>`).join('');
+document.querySelectorAll('select.attrsel').forEach(s => s.innerHTML = ATTRS.map(a=>`<option>${a}</option>`).join(''));
+document.querySelectorAll('select.prof').forEach(s => { if (!s.options.length) s.innerHTML = PROF.map((p,i)=>`<option value="${i}" title="${p[1]}">${p[0]}</option>`).join(''); });
+
+function renderStrikes(){
+  const box = document.getElementById('strikes');
+  box.innerHTML = state.strikes.map((s,i) => `
+    <div class="strike">
+      <div class="top">
+        <label class="f">Arma / ataque<input data-s="${i}.name" placeholder="Espada longa"></label>
+        <label class="f">Atributo<select data-s="${i}.attr"><option>FOR</option><option>DES</option>${ATTRS.slice(2).map(a=>`<option>${a}</option>`).join('')}</select></label>
+        <label class="f">Prof.<select class="prof" data-s="${i}.prof">${PROF.map((p,j)=>`<option value="${j}" title="${p[1]}">${p[0]}</option>`).join('')}</select></label>
+        <label class="f">Item<input type="number" data-s="${i}.item"></label>
+        <button class="del" data-del="${i}" title="Remover">✕</button>
+      </div>
+      <div class="dmg">
+        <label class="f">Dano<input data-s="${i}.dice" placeholder="1d8"></label>
+        <label class="chk"><input type="checkbox" data-s="${i}.addAttr"> +FOR</label>
+        <label class="f">Extra<input type="number" data-s="${i}.extra"></label>
+        <label class="f">Tipo<input data-s="${i}.type" placeholder="C/P/E"></label>
+        <label class="f">Traços<input data-s="${i}.traits"></label>
+      </div>
+      <div class="res">
+        <label class="chk" style="padding:0"><input type="checkbox" data-s="${i}.agile"> ágil</label>
+        <span>Ataque <b data-sout="${i}.atk"></b></span>
+        <span>Dano <b data-sout="${i}.dmg"></b></span>
+      </div>
+    </div>`).join('');
+  box.querySelectorAll('[data-s]').forEach(el => {
+    const [i,k] = el.dataset.s.split('.');
+    const val = state.strikes[i][k];
+    if (el.type === 'checkbox') el.checked = !!val; else el.value = val ?? '';
+    if (el.classList.contains('prof')) el.dataset.r = el.value;
+  });
+}
+
+function fillInputs(){
+  document.querySelectorAll('[data-k]').forEach(el => {
+    const val = v(el.dataset.k);
+    if (el.type === 'checkbox') el.checked = !!val; else el.value = val;
+    if (el.tagName === 'SELECT' && el.selectedIndex < 0) el.selectedIndex = 0;
+    if (el.classList.contains('prof')) el.dataset.r = el.value;
+  });
+  renderStrikes();
+}
+
+// ---------- cálculos ----------
+function out(k, val, title){
+  document.querySelectorAll(`[data-out="${k}"]`).forEach(el => { el.textContent = val; if (title) el.title = title; });
+}
+function check(key, attr, extra=0){
+  const m = mod(attr), p = prof(v(key+'.prof')), it = n(key+'.item'), ms = n(key+'.misc');
+  const total = m + p + it + ms + extra;
+  return { total, title: `${attr} ${sg(m)} · prof ${sg(p)} · item ${sg(it)} · outros ${sg(ms)}${extra ? ' · armadura ' + sg(extra) : ''}` };
+}
+function compute(){
+  ATTRS.forEach(a => out('mod.'+a, sg(mod(a))));
+  const lvl = n('level');
+  const hpMax = n('hp.anc') + (n('hp.cls') + mod('CON')) * lvl + n('hp.extra');
+  out('hp.max', hpMax);
+
+  const capRaw = v('ac.cap');
+  const dex = capRaw === '' ? mod('DES') : Math.min(mod('DES'), parseInt(capRaw,10)||0);
+  const acProf = prof(v('ac.prof'));
+  const ac = 10 + dex + acProf + n('ac.item') + n('ac.misc');
+  out('ac', ac, `10 · DES ${sg(dex)} · prof ${sg(acProf)} · item ${sg(n('ac.item'))} · outros ${sg(n('ac.misc'))}`);
+  out('ac.shield', ac + n('shield.bonus'));
+
+  SAVES.forEach(([k,,a]) => { const c = check(k, a); out(k, sg(c.total), c.title); });
+  const pen = n('armor.check');
+  SKILLS.forEach(([k,,a,,armor]) => { const c = check(k, a, armor ? Math.min(0, pen) : 0); out(k, sg(c.total), c.title); });
+  [1,2].forEach(i => { const c = check('lore'+i, v('lore'+i+'.attr')); out('lore'+i, sg(c.total), c.title); });
+  const cdc = check('cdc', v('cdc.attr'));
+  out('cdc', 10 + cdc.total, '10 · ' + cdc.title);
+
+  const sm = mod(v('spell.attr')) + prof(v('spell.prof')) + n('spell.misc');
+  out('spell.atk', sg(sm)); out('spell.dc', 10 + sm);
+
+  state.strikes.forEach((s,i) => {
+    const m = mod(s.attr), p = prof(s.prof), it = parseInt(s.item,10)||0;
+    const atk = m + p + it, step = s.agile ? 4 : 5;
+    const atkEl = document.querySelector(`[data-sout="${i}.atk"]`);
+    if (!atkEl) return;
+    atkEl.textContent = [atk, atk-step, atk-2*step].map(sg).join(' / ');
+    atkEl.title = `${s.attr} ${sg(m)} · prof ${sg(p)} · item ${sg(it)}`;
+    const bonus = (s.addAttr ? mod('FOR') : 0) + (parseInt(s.extra,10)||0);
+    document.querySelector(`[data-sout="${i}.dmg"]`).textContent =
+      (s.dice || '—') + (bonus ? (bonus > 0 ? '+' : '') + bonus : '') + (s.type ? ' ' + s.type : '');
+  });
+}
+
+// ---------- eventos ----------
+document.addEventListener('input', onChange);
+document.addEventListener('change', onChange);
+function onChange(e){
+  const el = e.target;
+  if (el.dataset.k){
+    state.f[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.value;
+  } else if (el.dataset.s){
+    const [i,k] = el.dataset.s.split('.');
+    state.strikes[i][k] = el.type === 'checkbox' ? el.checked : el.value;
+  } else return;
+  if (el.classList.contains('prof')) el.dataset.r = el.value;
+  save(); compute();
+}
+document.getElementById('strikes').addEventListener('click', e => {
+  const i = e.target.dataset.del;
+  if (i === undefined) return;
+  if (!confirm('Remover este ataque?')) return;
+  state.strikes.splice(+i, 1); save(); renderStrikes(); compute();
+});
+document.getElementById('add-strike').onclick = () => { state.strikes.push(newStrike()); save(); renderStrikes(); compute(); };
+document.getElementById('btn-new').onclick = () => {
+  if (!confirm('Começar uma ficha nova? A atual será apagada deste navegador (exporte antes se quiser guardar).')) return;
+  state = blank(); save(); fillInputs(); compute();
+};
+document.getElementById('btn-export').onclick = () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = ((state.f.name || 'personagem').replace(/[^\w\- ]+/g,'').trim() || 'personagem') + '.json';
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+document.getElementById('file-import').onchange = e => {
+  const file = e.target.files[0]; if (!file) return;
+  file.text().then(t => {
+    const s = JSON.parse(t);
+    if (!s || typeof s.f !== 'object' || !Array.isArray(s.strikes)) throw new Error();
+    state = s; save(); fillInputs(); compute();
+  }).catch(() => alert('Arquivo inválido.')).finally(() => e.target.value = '');
+};
+document.getElementById('btn-print').onclick = () => window.print();
+
+fillInputs(); compute();
+</script>
+</body>
+</html>
