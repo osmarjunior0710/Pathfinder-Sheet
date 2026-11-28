@@ -90,6 +90,25 @@ select.prof[data-r="0"]{color:var(--muted)}
 #io .box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;width:min(640px,100%);display:grid;gap:8px}
 #io textarea{min-height:240px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace}
 #io .btns{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+/* "i" informativo e popup */
+.calc{position:relative;display:block}
+.calc.inline{display:inline-block;padding-right:12px}
+.info{position:absolute;top:-6px;right:-6px;width:16px;height:16px;padding:0;border-radius:50%;z-index:1;
+  font:italic 700 10px/14px Georgia,"Times New Roman",serif;text-align:center;
+  background:var(--card);color:var(--accent);border:1px solid var(--accent)}
+.info::before{content:"";position:absolute;inset:-7px}
+.info:hover,.info[aria-expanded="true"]{background:var(--accent);color:var(--accent-ink)}
+.calc.inline .info{top:-5px;right:-4px}
+#pop{position:absolute;z-index:15;width:max-content;max-width:min(320px,calc(100vw - 32px));background:var(--card);color:var(--ink);
+  border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.22);padding:10px 12px;font-size:13px}
+#pop h4{margin:0 0 6px;font-size:13px;color:var(--accent)}
+#pop table{border-collapse:collapse;width:100%}
+#pop td{padding:2px 0;vertical-align:top}
+#pop td+td{text-align:right;padding-left:16px;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+#pop tr.zero{color:var(--muted)}
+#pop tr.zero td+td{font-weight:400}
+#pop tr.total td{border-top:1px solid var(--line);padding-top:5px;font-weight:700}
+#pop p{margin:6px 0 0;font-size:11px;color:var(--muted)}
 button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 @media print{
   .toolbar,.no-print,.del{display:none!important}
@@ -390,49 +409,154 @@ function fillInputs(){
 }
 
 // ---------- cálculos ----------
-function out(k, val, title){
-  document.querySelectorAll(`[data-out="${k}"]`).forEach(el => { el.textContent = val; if (title) el.title = title; });
+// INFO guarda, para cada campo calculado, as parcelas mostradas no popup do "i"
+const INFO = {};
+const setInfo = (k, title, parts, total, note='') => INFO[k] = {title, parts, total, note};
+function out(k, val){ document.querySelectorAll(`[data-out="${k}"]`).forEach(el => el.textContent = val); }
+function profLabel(r){
+  r = parseInt(r,10) || 0;
+  return r === 0 ? 'Proficiência: Destreinado' : `Proficiência: ${PROF[r][1]} (${r*2} + nível ${n('level')})`;
 }
-function check(key, attr, extra=0){
-  const m = mod(attr), p = prof(v(key+'.prof')), it = n(key+'.item'), ms = n(key+'.misc');
-  const total = m + p + it + ms + extra;
-  return { total, title: `${attr} ${sg(m)} · prof ${sg(p)} · item ${sg(it)} · outros ${sg(ms)}${extra ? ' · armadura ' + sg(extra) : ''}` };
+const attrLabel = a => `${ATTR_NAMES[a]} (${a})`;
+function check(key, attr, armorPen=0){
+  const m = mod(attr), r = parseInt(v(key+'.prof'),10) || 0, p = prof(r), it = n(key+'.item'), ms = n(key+'.misc');
+  const parts = [[attrLabel(attr), sg(m)], [profLabel(r), sg(p)], ['Bônus de item', sg(it)], ['Outros', sg(ms)]];
+  if (armorPen) parts.push(['Penalidade de teste da armadura', sg(armorPen)]);
+  return { total: m + p + it + ms + armorPen, parts };
 }
 function compute(){
-  ATTRS.forEach(a => out('mod.'+a, sg(mod(a))));
   const lvl = n('level');
-  const hpMax = n('hp.anc') + (n('hp.cls') + mod('CON')) * lvl + n('hp.extra');
+  ATTRS.forEach(a => {
+    const m = mod(a); out('mod.'+a, sg(m));
+    setInfo('mod.'+a, 'Modificador de ' + ATTR_NAMES[a],
+      [['Valor do atributo', String(n('attr.'+a))]], sg(m), '(valor − 10) ÷ 2, arredondado para baixo.');
+  });
+
+  const con = mod('CON'), anc = n('hp.anc'), cls = n('hp.cls'), ex = n('hp.extra');
+  const hpMax = anc + (cls + con) * lvl + ex;
   out('hp.max', hpMax);
+  setInfo('hp.max', 'PV Máximo', [
+    ['PV da ancestralidade', String(anc)],
+    [`PV da classe (${cls} × nível ${lvl})`, sg(cls*lvl)],
+    [`Constituição (${sg(con)} × nível ${lvl})`, sg(con*lvl)],
+    ['PV extra', sg(ex)]], String(hpMax));
 
-  const capRaw = v('ac.cap');
-  const dex = capRaw === '' ? mod('DES') : Math.min(mod('DES'), parseInt(capRaw,10)||0);
-  const acProf = prof(v('ac.prof'));
-  const ac = 10 + dex + acProf + n('ac.item') + n('ac.misc');
-  out('ac', ac, `10 · DES ${sg(dex)} · prof ${sg(acProf)} · item ${sg(n('ac.item'))} · outros ${sg(n('ac.misc'))}`);
-  out('ac.shield', ac + n('shield.bonus'));
+  const capRaw = v('ac.cap'), dm = mod('DES'), cap = capRaw === '' ? null : (parseInt(capRaw,10) || 0);
+  const dex = cap === null ? dm : Math.min(dm, cap);
+  const acR = parseInt(v('ac.prof'),10) || 0, acProf = prof(acR), aci = n('ac.item'), acm = n('ac.misc');
+  const ac = 10 + dex + acProf + aci + acm;
+  out('ac', ac);
+  setInfo('ac', 'Classe de Armadura', [
+    ['Base', '10'],
+    [cap !== null && dm > cap ? `Destreza (${sg(dm)}, limitada a ${sg(cap)})` : attrLabel('DES'), sg(dex)],
+    [profLabel(acR).replace('Proficiência', 'Proficiência em armadura'), sg(acProf)],
+    ['Bônus de item', sg(aci)], ['Outros', sg(acm)]], String(ac));
+  const sb = n('shield.bonus');
+  out('ac.shield', ac + sb);
+  setInfo('ac.shield', 'CA com escudo erguido', [['CA', String(ac)], ['Bônus do escudo', sg(sb)]], String(ac + sb),
+    'Só vale depois de usar a ação Erguer Escudo.');
 
-  SAVES.forEach(([k,,a]) => { const c = check(k, a); out(k, sg(c.total), c.title); });
-  const pen = n('armor.check');
-  SKILLS.forEach(([k,,a,,armor]) => { const c = check(k, a, armor ? Math.min(0, pen) : 0); out(k, sg(c.total), c.title); });
-  [1,2].forEach(i => { const c = check('lore'+i, v('lore'+i+'.attr')); out('lore'+i, sg(c.total), c.title); });
+  SAVES.forEach(([k,name,a]) => { const c = check(k, a); out(k, sg(c.total)); setInfo(k, name, c.parts, sg(c.total)); });
+  const pen = Math.min(0, n('armor.check'));
+  SKILLS.forEach(([k,name,a,en,armor]) => {
+    const c = check(k, a, armor ? pen : 0); out(k, sg(c.total));
+    setInfo(k, `${name} (${en})`, c.parts, sg(c.total), armor && !pen ? 'Esta perícia sofre a penalidade de teste da armadura, se houver.' : '');
+  });
+  [1,2].forEach(i => {
+    const c = check('lore'+i, v('lore'+i+'.attr')); out('lore'+i, sg(c.total));
+    setInfo('lore'+i, v('lore'+i+'.name') || 'Conhecimento', c.parts, sg(c.total));
+  });
   const cdc = check('cdc', v('cdc.attr'));
-  out('cdc', 10 + cdc.total, '10 · ' + cdc.title);
+  out('cdc', 10 + cdc.total);
+  setInfo('cdc', 'CD de Classe', [['Base', '10'], ...cdc.parts], String(10 + cdc.total));
 
-  const sm = mod(v('spell.attr')) + prof(v('spell.prof')) + n('spell.misc');
-  out('spell.atk', sg(sm)); out('spell.dc', 10 + sm);
+  const sa = v('spell.attr'), sr = parseInt(v('spell.prof'),10) || 0, smod = mod(sa), sp = prof(sr), smi = n('spell.misc');
+  const sm = smod + sp + smi;
+  const sparts = [[attrLabel(sa), sg(smod)], [profLabel(sr), sg(sp)], ['Outros', sg(smi)]];
+  out('spell.atk', sg(sm)); setInfo('spell.atk', 'Ataque mágico', sparts, sg(sm));
+  out('spell.dc', 10 + sm); setInfo('spell.dc', 'CD de magia', [['Base', '10'], ...sparts], String(10 + sm));
 
   state.strikes.forEach((s,i) => {
-    const m = mod(s.attr), p = prof(s.prof), it = parseInt(s.item,10)||0;
-    const atk = m + p + it, step = s.agile ? 4 : 5;
     const atkEl = document.querySelector(`[data-sout="${i}.atk"]`);
     if (!atkEl) return;
+    const m = mod(s.attr), r = parseInt(s.prof,10) || 0, p = prof(r), it = parseInt(s.item,10) || 0;
+    const atk = m + p + it, step = s.agile ? 4 : 5, nm = s.name || 'Ataque';
     atkEl.textContent = [atk, atk-step, atk-2*step].map(sg).join(' / ');
-    atkEl.title = `${s.attr} ${sg(m)} · prof ${sg(p)} · item ${sg(it)}`;
-    const bonus = (s.addAttr ? mod('FOR') : 0) + (parseInt(s.extra,10)||0);
-    document.querySelector(`[data-sout="${i}.dmg"]`).textContent =
-      (s.dice || '—') + (bonus ? (bonus > 0 ? '+' : '') + bonus : '') + (s.type ? ' ' + s.type : '');
+    setInfo('s:'+i+'.atk', nm + ': ataque',
+      [[attrLabel(s.attr), sg(m)], [profLabel(r), sg(p)], ['Bônus de item', sg(it)]], sg(atk),
+      `2º ataque no turno: ${sg(atk-step)} (−${step}). 3º em diante: ${sg(atk-2*step)} (−${2*step}).` + (s.agile ? ' Arma ágil.' : ''));
+    const fm = s.addAttr ? mod('FOR') : 0, de = parseInt(s.extra,10) || 0, bonus = fm + de;
+    const dtxt = (s.dice || '—') + (bonus ? (bonus > 0 ? '+' : '') + bonus : '') + (s.type ? ' ' + s.type : '');
+    document.querySelector(`[data-sout="${i}.dmg"]`).textContent = dtxt;
+    const dp = [['Dados da arma', s.dice || '—']];
+    if (s.addAttr) dp.push([attrLabel('FOR'), sg(fm)]);
+    dp.push(['Dano extra', sg(de)]);
+    setInfo('s:'+i+'.dmg', nm + ': dano', dp, dtxt, s.addAttr ? '' : 'A Força não está somando no dano (marque "+FOR" para somar).');
+  });
+
+  decorate();
+  if (popKey) { if (popBtn && popBtn.isConnected) renderPop(); else closePop(); }
+}
+
+// coloca o botão "i" ao lado de cada campo calculado
+function decorate(){
+  document.querySelectorAll('[data-out],[data-sout]').forEach(el => {
+    if (el.parentElement.classList.contains('calc')) return;
+    const key = el.dataset.out ?? ('s:' + el.dataset.sout);
+    const w = document.createElement('span');
+    w.className = 'calc' + (el.tagName === 'B' ? ' inline' : '');
+    el.replaceWith(w); w.append(el);
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'info'; b.dataset.info = key; b.textContent = 'i';
+    b.setAttribute('aria-label', 'Ver de onde vem este valor'); b.setAttribute('aria-expanded', 'false');
+    w.append(b);
   });
 }
+
+// ---------- popup ----------
+const pop = document.createElement('div');
+pop.id = 'pop'; pop.hidden = true; pop.setAttribute('role', 'dialog');
+document.body.append(pop);
+let popKey = null, popBtn = null;
+function renderPop(){
+  const d = INFO[popKey];
+  if (!d) return closePop();
+  pop.replaceChildren();
+  const h = document.createElement('h4'); h.textContent = d.title; pop.append(h);
+  const t = document.createElement('table');
+  d.parts.forEach(([label, val]) => {
+    const tr = t.insertRow();
+    tr.insertCell().textContent = label; tr.insertCell().textContent = val;
+    if (val === '+0') tr.className = 'zero';
+  });
+  const tot = t.insertRow(); tot.className = 'total';
+  tot.insertCell().textContent = 'Total'; tot.insertCell().textContent = d.total;
+  pop.append(t);
+  if (d.note){ const p = document.createElement('p'); p.textContent = d.note; pop.append(p); }
+}
+function placePop(){
+  const r = popBtn.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+  pop.style.left = '0px'; pop.style.top = '0px';
+  const pw = pop.offsetWidth, ph = pop.offsetHeight;
+  const x = Math.max(8, Math.min(r.right - pw, vw - pw - 8));
+  const y = (r.bottom + ph + 8 > window.innerHeight && r.top - ph - 8 > 0) ? r.top - ph - 6 : r.bottom + 6;
+  pop.style.left = (x + window.scrollX) + 'px'; pop.style.top = (y + window.scrollY) + 'px';
+}
+function openPop(btn){
+  if (popBtn) popBtn.setAttribute('aria-expanded', 'false');
+  popBtn = btn; popKey = btn.dataset.info; btn.setAttribute('aria-expanded', 'true');
+  pop.hidden = false; renderPop(); placePop();
+}
+function closePop(){
+  if (popBtn) popBtn.setAttribute('aria-expanded', 'false');
+  pop.hidden = true; popKey = null; popBtn = null;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.info');
+  if (b){ e.preventDefault(); if (popBtn === b) closePop(); else openPop(b); return; }
+  if (!pop.hidden && !pop.contains(e.target)) closePop();
+});
+window.addEventListener('resize', () => { if (popBtn) placePop(); });
 
 // ---------- eventos ----------
 document.addEventListener('input', onChange);
@@ -487,7 +611,7 @@ io('btn-export').onclick = () => openIO('export');
 io('btn-import').onclick = () => openIO('import');
 io('io-close').onclick = () => io('io').hidden = true;
 io('io').addEventListener('click', e => { if (e.target.id === 'io') io('io').hidden = true; });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') io('io').hidden = true; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { io('io').hidden = true; closePop(); } });
 io('io-copy').onclick = () => {
   const t = io('io-text');
   navigator.clipboard.writeText(t.value)
