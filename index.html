@@ -9,6 +9,8 @@
 :root{
   /* espaçamento padrão da ficha: 5px em tudo (padding, gap, margem). Use sempre var(--pad). */
   --pad:5px;
+  /* espaço entre os grupos (blocos) da ficha */
+  --group-gap:calc(var(--pad) * 2);
   --bg:#e8eaee; --card:#fbfbfc; --ink:#1f2330; --muted:#6a7080; --line:#cfd3dc;
   --accent:#7d1f33; --accent-ink:#fff; --field:#fff; --out:#efe3e6; --focus:#b5475e; --bad:#b3261e; --prep-bg:#f4e9ec; --prep-line:#c98a98;
 }
@@ -34,7 +36,7 @@ button,.btn{font:inherit;cursor:pointer;border:1px solid var(--line);background:
   border-radius:6px;padding:var(--pad)}
 button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 button:hover,.btn:hover{border-color:var(--focus)}
-main{max-width:1200px;margin:0 auto;padding-block:var(--pad);padding-left:max(var(--pad),env(safe-area-inset-left,0px));padding-right:max(var(--pad),env(safe-area-inset-right,0px));display:grid;gap:var(--pad);
+main{max-width:1200px;margin:0 auto;padding-block:var(--pad);padding-left:max(var(--pad),env(safe-area-inset-left,0px));padding-right:max(var(--pad),env(safe-area-inset-right,0px));display:grid;gap:var(--group-gap);
   grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
 section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:var(--pad);min-width:0}
 section.wide{grid-column:1/-1}

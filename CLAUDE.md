@@ -5,6 +5,7 @@ Ficha editável de Pathfinder 2e (regras originais, pré-Remaster), em portuguê
 ## Padrões de layout
 
 - **Espaçamento: 5px em tudo.** Todo padding, gap e margem usa `var(--pad)` (definido como `5px` no `:root`). Não escreva valores de espaçamento soltos; use sempre `var(--pad)`.
+- **Exceção: entre os grupos (blocos/seções) o espaço é 10px**, via `var(--group-gap)` (= 2 × `--pad`).
 - Cores só pelos tokens do `:root`, com as versões do tema escuro nos dois blocos de tema escuro.
 
 ## Onde a ficha roda
