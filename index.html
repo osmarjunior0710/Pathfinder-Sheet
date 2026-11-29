@@ -8,17 +8,17 @@
 <style>
 :root{
   --bg:#e8eaee; --card:#fbfbfc; --ink:#1f2330; --muted:#6a7080; --line:#cfd3dc;
-  --accent:#7d1f33; --accent-ink:#fff; --field:#fff; --out:#efe3e6; --focus:#b5475e;
+  --accent:#7d1f33; --accent-ink:#fff; --field:#fff; --out:#efe3e6; --focus:#b5475e; --bad:#b3261e;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     --bg:#15171c; --card:#1e2128; --ink:#e6e8ee; --muted:#9aa0ae; --line:#353a45;
-    --accent:#e27a8d; --accent-ink:#15171c; --field:#191c22; --out:#3a2730; --focus:#e27a8d; color-scheme:dark;
+    --accent:#e27a8d; --accent-ink:#15171c; --field:#191c22; --out:#3a2730; --focus:#e27a8d; --bad:#ff8a80; color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
   --bg:#15171c; --card:#1e2128; --ink:#e6e8ee; --muted:#9aa0ae; --line:#353a45;
-  --accent:#e27a8d; --accent-ink:#15171c; --field:#191c22; --out:#3a2730; --focus:#e27a8d; color-scheme:dark;
+  --accent:#e27a8d; --accent-ink:#15171c; --field:#191c22; --out:#3a2730; --focus:#e27a8d; --bad:#ff8a80; color-scheme:dark;
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -85,6 +85,14 @@ select.prof[data-r="0"]{color:var(--muted)}
 }
 .coins{grid-template-columns:repeat(4,minmax(0,1fr))}
 .coins .f{text-align:center;font-weight:700;letter-spacing:.06em}
+.gear{display:grid;gap:4px}
+.gear-row,.gear-head{display:grid;grid-template-columns:minmax(0,1fr) 4.5rem;gap:4px}
+.gear-head{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.gear-head span:last-child{text-align:center}
+.gear-row .w{text-align:center;text-transform:uppercase}
+input.invalid{border-color:var(--bad);color:var(--bad)}
+.bulk.over .big{outline:2px solid var(--bad);color:var(--bad)}
+#bulk-warn{color:var(--bad);font-weight:600}
 .slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .slot{text-align:center;font-size:11px;color:var(--muted)}
 .slot div{display:flex;gap:2px}
@@ -298,8 +306,16 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
       <label class="f" title="Peças de ouro">PO<input type="number" min="0" data-k="coin.gp"></label>
       <label class="f" title="Peças de platina">PL<input type="number" min="0" data-k="coin.pp"></label>
     </div>
-    <label class="f" style="margin-top:8px">Itens<textarea data-k="gear" rows="8"></textarea></label>
-    <label class="f">Volume<input data-k="bulk" placeholder="atual / limite"></label>
+    <h3>Itens e peso</h3>
+    <div class="gear-head"><span>Item</span><span>Peso</span></div>
+    <div id="gear" class="gear"></div>
+    <div class="grid g2 bulk" style="margin-top:8px">
+      <label class="f">Peso atual<span class="big" data-out="bulk.cur"></span></label>
+      <label class="f">Peso máx<span class="big" data-out="bulk.max"></span></label>
+    </div>
+    <p class="note" id="bulk-warn" hidden>Acima do peso máximo.</p>
+    <p class="note">No peso, use um número ou L (leve). Cada 10 L contam 1; menos de 10 L não somam.</p>
+    <label class="f" style="margin-top:8px">Itens (texto livre)<textarea data-k="gear" rows="6"></textarea></label>
   </section>
 
   <section class="wide">
@@ -375,14 +391,41 @@ document.getElementById('skills').innerHTML = head('Perícia') +
   SKILLS.map(s => row(s[0], s[1], s[2], s[3] + (s[4] ? ' · sofre penalidade de armadura' : ''))).join('') +
   '<div id="lores" style="display:contents"></div>';
 
-// ---------- Conhecimentos: sempre sobra uma linha vazia no fim (mínimo de 2 linhas) ----------
-function loreCount(){
+// ---------- listas que crescem sozinhas: sempre sobra uma linha vazia no fim ----------
+// conta até a última linha preenchida (olhando só os campos indicados) e soma 1
+function growCount(prefix, fields, min){
+  const re = new RegExp('^' + prefix + '(\\d+)\\.(' + fields.join('|') + ')$');
   let last = 0;
   for (const k in state.f){
-    const m = /^lore(\d+)\.name$/.exec(k);
+    const m = re.exec(k);
     if (m && String(state.f[k]).trim() !== '') last = Math.max(last, +m[1]);
   }
-  return Math.max(2, last + 1);
+  return Math.max(min, last + 1);
+}
+// só acrescenta ou tira linhas no fim, para não perder o foco de quem está digitando
+function grow(boxId, want, rowFn){
+  const box = document.getElementById(boxId);
+  while (box.children.length < want) box.append(rowFn(box.children.length + 1));
+  while (box.children.length > want) box.lastElementChild.remove();
+}
+const renderLores = () => grow('lores', growCount('lore', ['name'], 2), loreRow);
+const renderGear = () => grow('gear', growCount('gear', ['name', 'bulk'], 1), gearRow);
+function gearRow(i){
+  const d = document.createElement('div');
+  d.className = 'gear-row';
+  d.innerHTML = `<input data-k="gear${i}.name" placeholder="Item" aria-label="Item ${i}">
+    <input class="w" data-k="gear${i}.bulk" placeholder="—" aria-label="Peso do item ${i}" autocapitalize="characters" autocomplete="off">`;
+  d.querySelectorAll('[data-k]').forEach(fillEl);
+  return d;
+}
+// peso: número inteiro ou L (também aceita "3L" = três itens leves). Vazio ou "-" = desprezível.
+function parseBulk(raw){
+  const t = String(raw ?? '').trim().toUpperCase();
+  if (t === '' || t === '-' || t === '—') return {n:0, l:0, ok:true};
+  let m = /^(\d+)?\s*L$/.exec(t);
+  if (m) return {n:0, l: m[1] ? +m[1] : 1, ok:true};
+  if (/^\d+$/.test(t)) return {n:+t, l:0, ok:true};
+  return {n:0, l:0, ok:false};
 }
 function loreRow(i){
   const d = document.createElement('div');
@@ -394,12 +437,6 @@ function loreRow(i){
   d.querySelector('.attrsel').innerHTML = ATTRS.map(a => `<option>${a}</option>`).join('');
   d.querySelectorAll('[data-k]').forEach(fillEl);
   return d;
-}
-// só acrescenta ou tira linhas no fim, para não perder o foco de quem está digitando
-function renderLores(){
-  const box = document.getElementById('lores'), want = loreCount();
-  while (box.children.length < want) box.append(loreRow(box.children.length + 1));
-  while (box.children.length > want) box.lastElementChild.remove();
 }
 document.getElementById('classdc').innerHTML = head('') + row('cdc', 'CD de Classe', null, '10 + atributo-chave + proficiência');
 document.getElementById('slots').innerHTML = Array.from({length:10},(_,i)=>i+1).map(l =>
@@ -447,7 +484,8 @@ function fillEl(el){
 }
 function fillInputs(){
   document.getElementById('lores').replaceChildren();
-  renderLores();
+  document.getElementById('gear').replaceChildren();
+  renderLores(); renderGear();
   document.querySelectorAll('[data-k]').forEach(fillEl);
   renderStrikes();
   renderFocus();
@@ -566,6 +604,21 @@ function compute(){
     setInfo('s:'+i+'.dmg', nm + ': dano', dp, dtxt, s.addAttr ? '' : 'A Força não está somando no dano (marque "+FOR" para somar).');
   });
 
+  let bn = 0, bl = 0;
+  document.querySelectorAll('#gear .w').forEach(el => {
+    const b = parseBulk(el.value);
+    el.classList.toggle('invalid', !b.ok);
+    el.title = b.ok ? '' : 'Use um número ou L';
+    bn += b.n; bl += b.l;
+  });
+  const lb = Math.floor(bl / 10), bcur = bn + lb, fm = mod('FOR'), bmax = 5 + fm;
+  out('bulk.cur', bcur); out('bulk.max', bmax);
+  setInfo('bulk.cur', 'Peso atual', [['Itens com peso em número', String(bn)], [`Itens leves (${bl} L ÷ 10, para baixo)`, sg(lb)]],
+    String(bcur), bl % 10 ? `Faltam ${10 - bl % 10} L para contar mais 1.` : '');
+  setInfo('bulk.max', 'Peso máximo', [['Base', '5'], [attrLabel('FOR'), sg(fm)]], String(bmax));
+  document.querySelector('.bulk').classList.toggle('over', bcur > bmax);
+  document.getElementById('bulk-warn').hidden = !(bcur > bmax);
+
   decorate();
   if (popKey) { if (popBtn && popBtn.isConnected) renderPop(); else closePop(); }
 }
@@ -642,6 +695,7 @@ function onChange(e){
   } else return;
   if (el.classList.contains('prof')) el.dataset.r = el.value;
   if (/^lore\d+\.name$/.test(el.dataset.k || '')) renderLores();
+  if (/^gear\d+\.(name|bulk)$/.test(el.dataset.k || '')) renderGear();
   save(); compute();
 }
 document.getElementById('strikes').addEventListener('click', e => {
