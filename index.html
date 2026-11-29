@@ -57,8 +57,11 @@ textarea{resize:vertical;min-height:70px}
 .big{font-size:20px;font-weight:700;text-align:center;background:var(--out);border-radius:6px;padding:var(--pad) 0;display:block}
 output{display:block;white-space:nowrap;text-align:center;font-weight:700;background:var(--out);border-radius:5px;padding:var(--pad)}
 .attr-box{text-align:center}
-.attr-box .mod{font-size:18px;font-weight:700;background:var(--out);border-radius:6px;margin-top:var(--pad);padding:var(--pad) 0}
-.attr-box b{display:block;font-size:12px;letter-spacing:.06em}
+.attr-box .mod{font-size:18px;font-weight:700;background:var(--out);border-radius:6px;padding:var(--pad) 0}
+.attr-box .an{font-size:13px;color:var(--ink)}
+.attr-box .an b{color:var(--accent);letter-spacing:.04em}
+.attr-box .stepper{grid-template-columns:1.8rem minmax(0,1fr) 1.8rem}
+.attr-box .stepper input{font-size:16px;font-weight:600}
 .rows{display:grid;gap:var(--pad)}
 .row{display:grid;grid-template-columns:minmax(0,1fr) 2.8rem 3.4rem 2.8rem 2.8rem 3.2rem;gap:var(--pad);align-items:center}
 .row.head{font-size:10px;color:var(--muted);text-transform:uppercase;text-align:center}
@@ -456,8 +459,25 @@ function row(key, label, attr, hint){
 }
 
 document.getElementById('attrs').innerHTML = ATTRS.map(a =>
-  `<label class="f attr-box"><b>${a}</b><span>${ATTR_NAMES[a]}</span>
-   <input type="number" data-k="attr.${a}"><span class="mod" data-out="mod.${a}"></span></label>`).join('');
+  `<div class="f attr-box">
+     <label class="an" for="attr-${a}"><b>${a}</b>${ATTR_NAMES[a].slice(3)}</label>
+     <div class="stepper">
+       <button type="button" data-astep="${a}" data-d="-1" aria-label="Diminuir ${ATTR_NAMES[a]}">−</button>
+       <input type="number" id="attr-${a}" data-k="attr.${a}">
+       <button type="button" data-astep="${a}" data-d="1" aria-label="Aumentar ${ATTR_NAMES[a]}">+</button>
+     </div>
+     <span class="mod" data-out="mod.${a}"></span>
+   </div>`).join('');
+// botões − e + dos atributos: mudam o valor de 1 em 1
+document.getElementById('attrs').addEventListener('click', e => {
+  const b = e.target.closest('[data-astep]');
+  if (!b) return;
+  const a = b.dataset.astep, k = 'attr.' + a;
+  const val = Math.max(1, n(k) + parseInt(b.dataset.d, 10));
+  state.f[k] = String(val);
+  document.getElementById('attr-' + a).value = val;
+  save(); compute();
+});
 document.getElementById('saves').innerHTML = head('') + SAVES.map(s => row(s[0], s[1], s[2])).join('');
 document.getElementById('skills').innerHTML = head('Perícia') +
   SKILLS.map(s => row(s[0], s[1], s[2], s[3] + (s[4] ? ' · sofre penalidade de armadura' : ''))).join('') +
