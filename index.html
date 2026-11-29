@@ -75,6 +75,7 @@ select.prof[data-r="0"]{color:var(--muted)}
 .spell-sep{display:flex;align-items:center;gap:var(--pad);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:var(--pad) 0}
 .spell-sep::after{content:"";flex:1;border-top:1px solid var(--line)}
 .spell .r1{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--pad);align-items:end}
+.spell .r2{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:var(--pad);align-items:center;font-size:11px;color:var(--muted)}
 .spell .r3{align-items:end}
 .spell .prep{font-size:13px;color:var(--ink);padding-bottom:var(--pad)}
 .spell .comps{display:flex;align-items:center;gap:var(--pad);font-size:11px;color:var(--muted)}
@@ -566,9 +567,9 @@ function renderSpells(){
         <label class="f">Título<input data-p="${i}.name" placeholder="Nome da magia"></label>
         <button class="del" data-pdel="${i}" title="Apagar magia">✕</button>
       </div>
-      <div class="grid g2">
-        <label class="f">Tipo<select data-p="${i}.type">${opt(SPELL_TYPES)}</select></label>
-        <label class="f">Tradição<select data-p="${i}.trad">${opt(SPELL_TRADS)}</select></label>
+      <div class="r2">
+        <label for="sp${i}-type">Tipo</label><select id="sp${i}-type" data-p="${i}.type">${opt(SPELL_TYPES)}</select>
+        <label for="sp${i}-trad">Trad.</label><select id="sp${i}-trad" data-p="${i}.trad">${opt(SPELL_TRADS)}</select>
       </div>
       <div class="grid g3 r3">
         <label class="chk prep"><input type="checkbox" data-p="${i}.prep"> Prep</label>
