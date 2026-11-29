@@ -303,12 +303,16 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
     </div>
   </section>
 
+  <section data-tab="magic">
+    <h2>Anotações Mágicas</h2>
+    <textarea data-k="spells" rows="8" aria-label="Anotações mágicas"></textarea>
+  </section>
+
   <section class="wide" data-tab="magic">
     <h2>Magias</h2>
     <div id="spells"></div>
     <p class="note" id="spells-empty">Nenhuma magia ainda. Use o botão abaixo para criar o primeiro card.</p>
     <button id="add-spell" class="no-print">+ Adicionar magia</button>
-    <label class="f" style="margin-top:12px">Anotações de magia<textarea data-k="spells" rows="4"></textarea></label>
   </section>
 
   <section data-tab="attr">
@@ -416,6 +420,7 @@ function migrateSpell(sp){
     desc: [sp.desc || '', ...extra.map(([k,x]) => `${k}: ${x}`)].filter(Boolean).join('\n'), m:false, s:false, v:false};
   return old;
 }
+function newStrike(name=''){ return {name, attr:'FOR', prof:1, item:0, dice:name==='Punho'?'1d4':'1d6', dmgAttr:'FOR', extra:0, type:name==='Punho'?'C':'', traits:name==='Punho'?'ágil, finesse, não letal, desarmado':'', agile:name==='Punho'}; }
 function load(){ try{ const s = JSON.parse(localStorage.getItem(STORE)); return s && s.f ? s : null; }catch(e){ return null; } }
 function save(){ try{ localStorage.setItem(STORE, JSON.stringify(state)); }catch(e){} }
 
