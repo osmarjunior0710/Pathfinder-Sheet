@@ -80,7 +80,7 @@ select.prof[data-r="0"]{color:var(--muted)}
 .spell .r3 input[type=checkbox]{width:18px;height:18px;margin:0}
 .spell .comps{display:flex;align-items:center;gap:var(--pad);font-size:11px;color:var(--muted)}
 .spell .comps .chk{font-size:14px;color:var(--ink);font-weight:600;padding:0}
-.spell textarea{min-height:60px}
+.spell textarea.notes{min-height:0;resize:none;overflow:hidden}
 .strike{border:1px solid var(--line);border-radius:8px;padding:var(--pad);display:grid;gap:var(--pad);margin-bottom:var(--pad)}
 .strike .top{display:grid;grid-template-columns:minmax(0,1fr) 4rem 4.2rem 3rem auto;gap:var(--pad);align-items:end}
 .strike .dmg{display:grid;grid-template-columns:4.5rem 6.5rem 3rem 4.5rem minmax(0,1fr);gap:var(--pad);align-items:end}
@@ -576,7 +576,7 @@ function renderSpells(){
         <label for="sp${i}-actions">Ações</label><input id="sp${i}-actions" type="number" min="0" max="3" data-p="${i}.actions">
         <label for="sp${i}-prep">Prep.</label><input id="sp${i}-prep" type="checkbox" data-p="${i}.prep">
       </div>
-      <label class="f">Texto livre<textarea data-p="${i}.desc" rows="4"></textarea></label>
+      <textarea class="notes" data-p="${i}.desc" rows="1" placeholder="Anotações" aria-label="Anotações da magia"></textarea>
       <div class="comps"><span>Componentes</span>
         <label class="chk" title="Material"><input type="checkbox" data-p="${i}.m"> M</label>
         <label class="chk" title="Somático"><input type="checkbox" data-p="${i}.s"> S</label>
@@ -596,7 +596,13 @@ function renderSpells(){
     if (el.tagName === 'SELECT' && el.selectedIndex < 0) el.selectedIndex = 0;
   });
   document.getElementById('spells-empty').hidden = state.spells.length > 0;
+  growNotes();
 }
+// a caixa de anotações começa com uma linha e cresce conforme o texto
+function growNote(t){ if (!t.offsetParent) return; t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; }
+function growNotes(){ document.querySelectorAll('#spells textarea.notes').forEach(growNote); }
+document.addEventListener('input', e => { if (e.target.matches?.('#spells textarea.notes')) growNote(e.target); });
+window.addEventListener('resize', growNotes);
 
 function fillEl(el){
   const val = v(el.dataset.k);
@@ -935,11 +941,13 @@ document.querySelector('.tabbar').addEventListener('click', e => {
   const b = e.target.closest('[data-go]');
   if (!b) return;
   showTab(b.dataset.go);
+  growNotes();
   window.scrollTo(0, 0);
 });
 let startTab = 'attr';
 try { startTab = localStorage.getItem(STORE + '-aba') || 'attr'; } catch(e) {}
 showTab(startTab);
+requestAnimationFrame(growNotes);
 
 fillInputs(); compute();
 </script>
