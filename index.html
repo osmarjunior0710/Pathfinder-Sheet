@@ -83,6 +83,8 @@ select.prof[data-r="0"]{color:var(--muted)}
   .strike .top{grid-template-columns:minmax(0,1fr) 4rem 4.2rem}
   .strike .dmg{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+.coins{grid-template-columns:repeat(4,minmax(0,1fr))}
+.coins .f{text-align:center;font-weight:700;letter-spacing:.06em}
 .slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .slot{text-align:center;font-size:11px;color:var(--muted)}
 .slot div{display:flex;gap:2px}
@@ -290,11 +292,11 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
 
   <section>
     <h2>Equipamento</h2>
-    <div class="grid g4">
-      <label class="f">PC<input type="number" data-k="coin.cp"></label>
-      <label class="f">PP<input type="number" data-k="coin.sp"></label>
-      <label class="f">PO<input type="number" data-k="coin.gp"></label>
-      <label class="f">PL<input type="number" data-k="coin.pp"></label>
+    <div class="grid coins">
+      <label class="f" title="Peças de cobre">PC<input type="number" min="0" data-k="coin.cp"></label>
+      <label class="f" title="Peças de prata">PP<input type="number" min="0" data-k="coin.sp"></label>
+      <label class="f" title="Peças de ouro">PO<input type="number" min="0" data-k="coin.gp"></label>
+      <label class="f" title="Peças de platina">PL<input type="number" min="0" data-k="coin.pp"></label>
     </div>
     <label class="f" style="margin-top:8px">Itens<textarea data-k="gear" rows="8"></textarea></label>
     <label class="f">Volume<input data-k="bulk" placeholder="atual / limite"></label>
