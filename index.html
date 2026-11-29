@@ -69,8 +69,11 @@ output{display:block;white-space:nowrap;text-align:center;font-weight:700;backgr
 select.prof{font-weight:600}
 select.prof[data-r="0"]{color:var(--muted)}
 .note{font-size:11px;color:var(--muted);margin:6px 0 0}
-.spell .r1{display:grid;grid-template-columns:minmax(0,1fr) 5.5rem auto;gap:6px;align-items:end}
-.spell .r4{display:grid;grid-template-columns:5.5rem auto minmax(0,1fr);gap:6px;align-items:end}
+.spell .r1{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:end}
+.spell .r3{align-items:end}
+.spell .prep{font-size:13px;color:var(--ink);padding-bottom:7px}
+.spell .comps{display:flex;align-items:center;gap:14px;font-size:11px;color:var(--muted)}
+.spell .comps .chk{font-size:14px;color:var(--ink);font-weight:600;padding:0}
 .spell textarea{min-height:60px}
 .strike{border:1px solid var(--line);border-radius:8px;padding:8px;display:grid;gap:6px;margin-bottom:8px}
 .strike .top{display:grid;grid-template-columns:minmax(0,1fr) 4rem 4.2rem 3rem auto;gap:6px;align-items:end}
@@ -305,7 +308,6 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
     <div id="spells"></div>
     <p class="note" id="spells-empty">Nenhuma magia ainda. Use o botão abaixo para criar o primeiro card.</p>
     <button id="add-spell" class="no-print">+ Adicionar magia</button>
-    <p class="note">O teste e a CD usam o ataque mágico e a CD de magia da Conjuração.</p>
     <label class="f" style="margin-top:12px">Anotações de magia<textarea data-k="spells" rows="4"></textarea></label>
   </section>
 
@@ -396,11 +398,24 @@ ATTRS.forEach(a => DEFAULTS['attr.'+a] = 10);
 let state = load() || blank();
 
 function blank(){ return { f:{}, strikes:[newStrike('Punho')], spells:[] }; }
-function newSpell(){ return {name:'', level:'1', actions:'◆◆', def:'', range:'', area:'', duration:'', dice:'', addMod:false, traits:'', heightened:'', desc:''}; }
-const SPELL_LEVELS = [['0','Truque'], ...Array.from({length:10}, (_,i) => [String(i+1), (i+1)+'º'])];
-const SPELL_ACTIONS = ['◆','◆◆','◆◆◆','◆ a ◆◆◆','⟳ Reação','◇ Livre','1 minuto','10 minutos','1 hora','Outro'];
-const SPELL_DEF = [['','Nenhuma'],['atk','Ataque (CA)'],['fort','Fortitude'],['ref','Reflexos'],['will','Vontade']];
-function newStrike(name=''){ return {name, attr:'FOR', prof:1, item:0, dice:name==='Punho'?'1d4':'1d6', dmgAttr:'FOR', extra:0, type:name==='Punho'?'C':'', traits:name==='Punho'?'ágil, finesse, não letal, desarmado':'', agile:name==='Punho'}; }
+const SPELL_TYPES = ['Magias', 'Truques Mágicos', 'Magia de Foco', 'Magia Inata'];
+const SPELL_TRADS = ['Arcanas', 'Primais', 'Ocultistas', 'Divinas'];
+// tradição padrão do card: a da Conjuração, se bater com uma das quatro
+function defaultTrad(){
+  const t = String(v('spell.trad')).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return ({arca:'Arcanas', prim:'Primais', ocul:'Ocultistas', divi:'Divinas'})[t.slice(0,4)] || 'Arcanas';
+}
+function newSpell(){ return {name:'', type:'Magias', trad:defaultTrad(), prep:false, circle:1, actions:2, desc:'', m:false, s:false, v:false}; }
+// cards do formato anterior: guarda o que existia no texto livre
+function migrateSpell(sp){
+  if (sp.type !== undefined) return sp;
+  const extra = [['Alcance', sp.range], ['Área / Alvos', sp.area], ['Duração', sp.duration], ['Dano', sp.dice],
+                 ['Traços', sp.traits], ['Elevada', sp.heightened]].filter(([,x]) => x && String(x).trim());
+  const old = {name: sp.name || '', type: sp.level === '0' ? 'Truques Mágicos' : 'Magias', trad: defaultTrad(), prep: false,
+    circle: sp.level === '0' ? 0 : (parseInt(sp.level,10) || 1), actions: (String(sp.actions || '').match(/◆/g) || []).length || '',
+    desc: [sp.desc || '', ...extra.map(([k,x]) => `${k}: ${x}`)].filter(Boolean).join('\n'), m:false, s:false, v:false};
+  return old;
+}
 function load(){ try{ const s = JSON.parse(localStorage.getItem(STORE)); return s && s.f ? s : null; }catch(e){ return null; } }
 function save(){ try{ localStorage.setItem(STORE, JSON.stringify(state)); }catch(e){} }
 
@@ -527,35 +542,30 @@ function renderStrikes(){
 
 function renderSpells(){
   if (!Array.isArray(state.spells)) state.spells = [];
-  const opt = (list) => list.map(o => Array.isArray(o) ? `<option value="${o[0]}">${o[1]}</option>` : `<option>${o}</option>`).join('');
+  state.spells = state.spells.map(migrateSpell);
+  const opt = list => list.map(o => `<option>${o}</option>`).join('');
   const box = document.getElementById('spells');
   box.innerHTML = state.spells.map((sp,i) => `
     <div class="strike spell">
       <div class="r1">
-        <label class="f">Magia<input data-p="${i}.name" placeholder="Nome da magia"></label>
-        <label class="f">Nível<select data-p="${i}.level">${opt(SPELL_LEVELS)}</select></label>
+        <label class="f">Título<input data-p="${i}.name" placeholder="Nome da magia"></label>
         <button class="del" data-pdel="${i}" title="Apagar magia">✕</button>
       </div>
-      <div class="grid g3">
-        <label class="f">Ações<select data-p="${i}.actions">${opt(SPELL_ACTIONS)}</select></label>
-        <label class="f">Defesa<select data-p="${i}.def">${opt(SPELL_DEF)}</select></label>
-        <label class="f">Alcance<input data-p="${i}.range" placeholder="9 m"></label>
-      </div>
       <div class="grid g2">
-        <label class="f">Área / Alvos<input data-p="${i}.area"></label>
-        <label class="f">Duração<input data-p="${i}.duration"></label>
+        <label class="f">Tipo<select data-p="${i}.type">${opt(SPELL_TYPES)}</select></label>
+        <label class="f">Tradição<select data-p="${i}.trad">${opt(SPELL_TRADS)}</select></label>
       </div>
-      <div class="r4">
-        <label class="f">Dano<input data-p="${i}.dice" placeholder="2d4"></label>
-        <label class="chk"><input type="checkbox" data-p="${i}.addMod"> + atrib. conjuração</label>
-        <label class="f">Traços<input data-p="${i}.traits"></label>
+      <div class="grid g3 r3">
+        <label class="chk prep"><input type="checkbox" data-p="${i}.prep"> Prep</label>
+        <label class="f">Círculo<input type="number" min="0" max="10" data-p="${i}.circle"></label>
+        <label class="f">Ações<input type="number" min="0" max="3" data-p="${i}.actions"></label>
       </div>
-      <div class="res">
-        <span>Teste <b data-pout="${i}.def"></b></span>
-        <span>Dano <b data-pout="${i}.dmg"></b></span>
+      <label class="f">Texto livre<textarea data-p="${i}.desc" rows="4"></textarea></label>
+      <div class="comps"><span>Componentes</span>
+        <label class="chk" title="Material"><input type="checkbox" data-p="${i}.m"> M</label>
+        <label class="chk" title="Somático"><input type="checkbox" data-p="${i}.s"> S</label>
+        <label class="chk" title="Verbal"><input type="checkbox" data-p="${i}.v"> V</label>
       </div>
-      <label class="f">Elevada<input data-p="${i}.heightened" placeholder="+1: o dano aumenta em 1d4"></label>
-      <label class="f">Descrição<textarea data-p="${i}.desc" rows="3"></textarea></label>
     </div>`).join('');
   box.querySelectorAll('[data-p]').forEach(el => {
     const [i,k] = el.dataset.p.split('.');
@@ -677,28 +687,6 @@ function compute(){
   out('spell.atk', sg(sm)); setInfo('spell.atk', 'Ataque mágico', sparts, sg(sm));
   out('spell.dc', 10 + sm); setInfo('spell.dc', 'CD de magia', [['Base', '10'], ...sparts], String(10 + sm));
 
-  (state.spells || []).forEach((sp,i) => {
-    const defEl = document.querySelector(`[data-pout="${i}.def"]`);
-    if (!defEl) return;
-    const nm = sp.name || 'Magia';
-    const defName = (SPELL_DEF.find(d => d[0] === sp.def) || SPELL_DEF[0])[1];
-    if (sp.def === 'atk'){
-      setText(defEl, 'ataque ' + sg(sm));
-      setInfo('p:'+i+'.def', nm + ': ataque mágico', sparts, sg(sm), 'Contra a CA do alvo.');
-    } else if (sp.def){
-      setText(defEl, `CD ${10 + sm} ${defName}`);
-      setInfo('p:'+i+'.def', nm + ': CD', [['Base', '10'], ...sparts], String(10 + sm), `O alvo faz um teste de ${defName}.`);
-    } else {
-      setText(defEl, '—');
-      setInfo('p:'+i+'.def', nm, [], '—', 'Sem ataque nem teste. Escolha uma Defesa no card.');
-    }
-    const bonus = sp.addMod ? smod : 0;
-    const dtxt = sp.dice ? sp.dice + (bonus ? (bonus > 0 ? '+' : '') + bonus : '') : '—';
-    setText(document.querySelector(`[data-pout="${i}.dmg"]`), dtxt);
-    const dp = [['Dados', sp.dice || '—']];
-    if (sp.addMod) dp.push([attrLabel(sa) + ' (conjuração)', sg(smod)]);
-    setInfo('p:'+i+'.dmg', nm + ': dano', dp, dtxt, sp.addMod ? '' : 'O atributo de conjuração não está somando no dano.');
-  });
 
   state.strikes.forEach((s,i) => {
     const atkEl = document.querySelector(`[data-sout="${i}.atk"]`);
