@@ -76,8 +76,8 @@ select.prof[data-r="0"]{color:var(--muted)}
 .spell-sep::after{content:"";flex:1;border-top:1px solid var(--line)}
 .spell .r1{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--pad);align-items:end}
 .spell .r2{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:var(--pad);align-items:center;font-size:11px;color:var(--muted)}
-.spell .r3{align-items:end}
-.spell .prep{font-size:13px;color:var(--ink);padding-bottom:var(--pad)}
+.spell .r3{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto auto;gap:var(--pad);align-items:center;font-size:11px;color:var(--muted)}
+.spell .r3 input[type=checkbox]{width:18px;height:18px;margin:0}
 .spell .comps{display:flex;align-items:center;gap:var(--pad);font-size:11px;color:var(--muted)}
 .spell .comps .chk{font-size:14px;color:var(--ink);font-weight:600;padding:0}
 .spell textarea{min-height:60px}
@@ -571,10 +571,10 @@ function renderSpells(){
         <label for="sp${i}-type">Tipo</label><select id="sp${i}-type" data-p="${i}.type">${opt(SPELL_TYPES)}</select>
         <label for="sp${i}-trad">Trad.</label><select id="sp${i}-trad" data-p="${i}.trad">${opt(SPELL_TRADS)}</select>
       </div>
-      <div class="grid g3 r3">
-        <label class="chk prep"><input type="checkbox" data-p="${i}.prep"> Prep</label>
-        <label class="f">Círculo<input type="number" min="0" max="10" data-p="${i}.circle"></label>
-        <label class="f">Ações<input type="number" min="0" max="3" data-p="${i}.actions"></label>
+      <div class="r3">
+        <label for="sp${i}-circle">Círculo</label><input id="sp${i}-circle" type="number" min="0" max="10" data-p="${i}.circle">
+        <label for="sp${i}-actions">Ações</label><input id="sp${i}-actions" type="number" min="0" max="3" data-p="${i}.actions">
+        <label for="sp${i}-prep">Prep.</label><input id="sp${i}-prep" type="checkbox" data-p="${i}.prep">
       </div>
       <label class="f">Texto livre<textarea data-p="${i}.desc" rows="4"></textarea></label>
       <div class="comps"><span>Componentes</span>
