@@ -250,7 +250,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
   <section data-tab="attr">
     <h2>Perícias</h2>
     <div class="rows" id="skills"></div>
-    <p class="note">D destreinado (+0) · T treinado (+2 + nível) · E especialista (+4 + nível) · M mestre (+6 + nível) · L lendário (+8 + nível)</p>
+    <p class="note">— destreinado (+0) · T treinado (+2 + nível) · E especialista (+4 + nível) · M mestre (+6 + nível) · L lendário (+8 + nível)</p>
   </section>
 
   <section data-tab="combat">
@@ -348,7 +348,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
 const STORE = 'pf2-ficha-v1';
 const ATTRS = ['FOR','DES','CON','INT','SAB','CAR'];
 const ATTR_NAMES = {FOR:'Força',DES:'Destreza',CON:'Constituição',INT:'Inteligência',SAB:'Sabedoria',CAR:'Carisma'};
-const PROF = [['D','Destreinado'],['T','Treinado'],['E','Especialista'],['M','Mestre'],['L','Lendário']];
+const PROF = [['—','Destreinado'],['T','Treinado'],['E','Especialista'],['M','Mestre'],['L','Lendário']];
 // [chave, nome, atributo, nome em inglês, sofre penalidade de armadura]
 const SKILLS = [
   ['acrobacia','Acrobacia','DES','Acrobatics',1],
@@ -391,7 +391,7 @@ const prof = r => { r = parseInt(r,10)||0; return r === 0 ? 0 : r*2 + n('level')
 const sg = x => (x >= 0 ? '+' : '') + x;
 
 // ---------- montagem da interface ----------
-const profSel = k => `<select class="prof" data-k="${k}" aria-label="Proficiência">${PROF.map((p,i)=>`<option value="${i}" title="${p[1]}">${p[0]}</option>`).join('')}</select>`;
+const profSel = k => `<select class="prof" data-k="${k}" aria-label="Proficiência">${PROF.map((p,i)=>`<option value="${i}" title="${p[1]}">${p[0]} (${p[1]})</option>`).join('')}</select>`;
 const attrSel = k => `<select class="attrsel" data-k="${k}" aria-label="Atributo"></select>`;
 const head = (first) => `<div class="row head"><span>${first}</span><span>Atr</span><span>Prof</span><span>Item</span><span>Outr</span><span>Total</span></div>`;
 function row(key, label, attr, hint){
@@ -462,7 +462,7 @@ document.getElementById('classdc').innerHTML = head('') + row('cdc', 'CD de Clas
 document.getElementById('slots').innerHTML = Array.from({length:10},(_,i)=>i+1).map(l =>
   `<label class="slot">${l}º<div><input type="number" data-k="slot.${l}.max" aria-label="Total ${l}º"><input type="number" data-k="slot.${l}.used" aria-label="Usados ${l}º"></div></label>`).join('');
 document.querySelectorAll('select.attrsel').forEach(s => s.innerHTML = ATTRS.map(a=>`<option>${a}</option>`).join(''));
-document.querySelectorAll('select.prof').forEach(s => { if (!s.options.length) s.innerHTML = PROF.map((p,i)=>`<option value="${i}" title="${p[1]}">${p[0]}</option>`).join(''); });
+document.querySelectorAll('select.prof').forEach(s => { if (!s.options.length) s.innerHTML = PROF.map((p,i)=>`<option value="${i}" title="${p[1]}">${p[0]} (${p[1]})</option>`).join(''); });
 
 function renderStrikes(){
   const box = document.getElementById('strikes');
@@ -471,7 +471,7 @@ function renderStrikes(){
       <div class="top">
         <label class="f">Arma / ataque<input data-s="${i}.name" placeholder="Espada longa"></label>
         <label class="f">Atributo<select data-s="${i}.attr"><option>FOR</option><option>DES</option>${ATTRS.slice(2).map(a=>`<option>${a}</option>`).join('')}</select></label>
-        <label class="f">Prof.<select class="prof" data-s="${i}.prof">${PROF.map((p,j)=>`<option value="${j}" title="${p[1]}">${p[0]}</option>`).join('')}</select></label>
+        <label class="f">Prof.<select class="prof" data-s="${i}.prof">${PROF.map((p,j)=>`<option value="${j}" title="${p[1]}">${p[0]} (${p[1]})</option>`).join('')}</select></label>
         <label class="f">Item<input type="number" data-s="${i}.item"></label>
         <button class="del" data-del="${i}" title="Remover">✕</button>
       </div>
@@ -492,7 +492,7 @@ function renderStrikes(){
     const [i,k] = el.dataset.s.split('.');
     const val = state.strikes[i][k];
     if (el.type === 'checkbox') el.checked = !!val; else el.value = val ?? '';
-    if (el.classList.contains('prof')) el.dataset.r = el.value;
+    if (el.classList.contains('prof')) { el.dataset.r = el.value; shortProf(el); }
   });
 }
 
@@ -500,7 +500,7 @@ function fillEl(el){
   const val = v(el.dataset.k);
   if (el.type === 'checkbox') el.checked = !!val; else el.value = val;
   if (el.tagName === 'SELECT' && el.selectedIndex < 0) el.selectedIndex = 0;
-  if (el.classList.contains('prof')) el.dataset.r = el.value;
+  if (el.classList.contains('prof')) { el.dataset.r = el.value; shortProf(el); }
 }
 function fillInputs(){
   document.getElementById('lores').replaceChildren();
@@ -713,7 +713,7 @@ function onChange(e){
     const [i,k] = el.dataset.s.split('.');
     state.strikes[i][k] = el.type === 'checkbox' ? el.checked : el.value;
   } else return;
-  if (el.classList.contains('prof')) el.dataset.r = el.value;
+  if (el.classList.contains('prof')) { el.dataset.r = el.value; shortProf(el); }
   if (/^lore\d+\.name$/.test(el.dataset.k || '')) renderLores();
   if (/^gear\d+\.(name|bulk)$/.test(el.dataset.k || '')) renderGear();
   save(); compute();
@@ -779,6 +779,19 @@ io('io-load').onclick = () => {
     io('io-msg').textContent = 'Não consegui ler esse texto. Cole exatamente o que foi exportado.';
   }
 };
+
+// ---------- proficiência: a lista aberta mostra "T (Treinado)", o campo fechado mostra só "T" ----------
+function shortProf(sel){
+  [...sel.options].forEach((o, i) => o.textContent = o.selected ? PROF[i][0] : `${PROF[i][0]} (${PROF[i][1]})`);
+}
+function longProf(sel){
+  [...sel.options].forEach((o, i) => o.textContent = `${PROF[i][0]} (${PROF[i][1]})`);
+}
+// abre a lista com os nomes completos (pointerdown vem antes da lista abrir no celular e no computador)
+document.addEventListener('pointerdown', e => { const s = e.target.closest('select.prof'); if (s) longProf(s); }, true);
+document.addEventListener('keydown', e => { if (e.target.matches?.('select.prof')) longProf(e.target); }, true);
+document.addEventListener('focusout', e => { if (e.target.matches?.('select.prof')) shortProf(e.target); });
+document.querySelectorAll('select.prof').forEach(shortProf);
 
 // ---------- abas ----------
 const TABS = ['attr', 'combat', 'bag'];
