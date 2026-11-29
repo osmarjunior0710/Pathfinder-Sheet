@@ -75,12 +75,15 @@ select.prof[data-r="0"]{color:var(--muted)}
 .spell-sep{display:flex;align-items:center;gap:var(--pad);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:var(--pad) 0}
 .spell-sep::after{content:"";flex:1;border-top:1px solid var(--line)}
 .spell .r1{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--pad);align-items:end}
-.spell .r2{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:var(--pad);align-items:center;font-size:11px;color:var(--muted)}
 .spell .r3{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto auto;gap:var(--pad);align-items:center;font-size:11px;color:var(--muted)}
 .spell .r3 input[type=checkbox]{width:18px;height:18px;margin:0}
 .spell .comps{display:flex;align-items:center;gap:var(--pad);font-size:11px;color:var(--muted)}
 .spell .comps .chk{font-size:14px;color:var(--ink);font-weight:600;padding:0}
-.spell textarea.notes{min-height:0;resize:none;overflow:hidden}
+textarea.notes{min-height:0;resize:none;overflow:hidden}
+/* rótulo dentro da caixa da lista */
+.inbox{position:relative;display:block;min-width:0}
+.inbox span{position:absolute;left:var(--pad);top:50%;transform:translateY(-50%);font-size:11px;color:var(--muted);pointer-events:none}
+.inbox select{padding-left:2.8rem}
 .strike{border:1px solid var(--line);border-radius:8px;padding:var(--pad);display:grid;gap:var(--pad);margin-bottom:var(--pad)}
 .strike .top{display:grid;grid-template-columns:minmax(0,1fr) 4rem 4.2rem 3rem auto;gap:var(--pad);align-items:end}
 .strike .dmg{display:grid;grid-template-columns:4.5rem 6.5rem 3rem 4.5rem minmax(0,1fr);gap:var(--pad);align-items:end}
@@ -312,7 +315,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
 
   <section data-tab="magic">
     <h2>Anotações Mágicas</h2>
-    <textarea data-k="spells" rows="8" aria-label="Anotações mágicas"></textarea>
+    <textarea class="notes" data-k="spells" rows="1" placeholder="Anotações" aria-label="Anotações mágicas"></textarea>
   </section>
 
   <section class="wide" data-tab="magic">
@@ -564,12 +567,12 @@ function renderSpells(){
   const card = (sp,i) => `
     <div class="strike spell${sp.prep ? ' on' : ''}">
       <div class="r1">
-        <label class="f">Título<input data-p="${i}.name" placeholder="Nome da magia"></label>
+        <input data-p="${i}.name" placeholder="Título" aria-label="Título da magia">
         <button class="del" data-pdel="${i}" title="Apagar magia">✕</button>
       </div>
-      <div class="r2">
-        <label for="sp${i}-type">Tipo</label><select id="sp${i}-type" data-p="${i}.type">${opt(SPELL_TYPES)}</select>
-        <label for="sp${i}-trad">Trad.</label><select id="sp${i}-trad" data-p="${i}.trad">${opt(SPELL_TRADS)}</select>
+      <div class="grid g2">
+        <label class="inbox"><span>Tipo</span><select id="sp${i}-type" data-p="${i}.type">${opt(SPELL_TYPES)}</select></label>
+        <label class="inbox"><span>Trad.</span><select id="sp${i}-trad" data-p="${i}.trad">${opt(SPELL_TRADS)}</select></label>
       </div>
       <div class="r3">
         <label for="sp${i}-circle">Círculo</label><input id="sp${i}-circle" type="number" min="0" max="10" data-p="${i}.circle">
@@ -600,8 +603,8 @@ function renderSpells(){
 }
 // a caixa de anotações começa com uma linha e cresce conforme o texto
 function growNote(t){ if (!t.offsetParent) return; t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; }
-function growNotes(){ document.querySelectorAll('#spells textarea.notes').forEach(growNote); }
-document.addEventListener('input', e => { if (e.target.matches?.('#spells textarea.notes')) growNote(e.target); });
+function growNotes(){ document.querySelectorAll('textarea.notes').forEach(growNote); }
+document.addEventListener('input', e => { if (e.target.matches?.('textarea.notes')) growNote(e.target); });
 window.addEventListener('resize', growNotes);
 
 function fillEl(el){
@@ -866,7 +869,7 @@ function armed(btn, label){
 }
 document.getElementById('btn-new').onclick = e => {
   if (!armed(e.currentTarget, 'Apagar a atual?')) return;
-  state = blank(); save(); fillInputs(); compute();
+  state = blank(); save(); fillInputs(); compute(); growNotes();
   e.currentTarget.classList.remove('armed'); e.currentTarget.textContent = 'Nova ficha';
 };
 const io = id => document.getElementById(id);
@@ -904,7 +907,7 @@ io('io-load').onclick = () => {
   try {
     const s = JSON.parse(io('io-text').value);
     if (!s || typeof s.f !== 'object' || !Array.isArray(s.strikes)) throw new Error();
-    state = s; save(); fillInputs(); compute();
+    state = s; save(); fillInputs(); compute(); growNotes();
     io('io').hidden = true;
   } catch (err) {
     io('io-msg').textContent = 'Não consegui ler esse texto. Cole exatamente o que foi exportado.';
