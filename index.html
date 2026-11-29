@@ -38,7 +38,7 @@ section{background:var(--card);border:1px solid var(--line);border-radius:10px;p
 section.wide{grid-column:1/-1}
 h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin:0 0 10px}
 h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:12px 0 6px}
-label.f{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--muted);min-width:0}
+label.f,div.f{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--muted);min-width:0}
 input,select,textarea{font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);
   border-radius:5px;padding:4px 6px;width:100%;min-width:0}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--focus);outline-offset:-1px;border-color:transparent}
@@ -109,6 +109,10 @@ select.prof[data-r="0"]{color:var(--muted)}
 #pop tr.zero td+td{font-weight:400}
 #pop tr.total td{border-top:1px solid var(--line);padding-top:5px;font-weight:700}
 #pop p{margin:6px 0 0;font-size:11px;color:var(--muted)}
+.stepper{display:grid;grid-template-columns:2.4rem minmax(0,1fr) 2.4rem;gap:4px;align-items:stretch}
+.stepper button{font-size:18px;line-height:1;padding:4px 0;font-weight:700}
+.stepper button:disabled{opacity:.35;cursor:default}
+.stepper output{font-size:18px;display:flex;align-items:center;justify-content:center}
 button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 @media print{
   .toolbar,.no-print,.del{display:none!important}
@@ -246,8 +250,20 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
     <h3>Espaços de magia (total / usados)</h3>
     <div class="slots" id="slots"></div>
     <div class="grid g2" style="margin-top:8px">
-      <label class="f">Pontos de Foco (atual)<input type="number" data-k="focus.cur"></label>
-      <label class="f">Pontos de Foco (máx)<input type="number" data-k="focus.max"></label>
+      <div class="f">Pontos de Foco (atual)
+        <div class="stepper">
+          <button type="button" data-step="focus.cur" data-d="-1" aria-label="Gastar 1 ponto de foco">−</button>
+          <output id="focus-cur" aria-live="polite"></output>
+          <button type="button" data-step="focus.cur" data-d="1" aria-label="Recuperar 1 ponto de foco">+</button>
+        </div>
+      </div>
+      <div class="f">Pontos de Foco (máx)
+        <div class="stepper">
+          <button type="button" data-step="focus.max" data-d="-1" aria-label="Diminuir o máximo de pontos de foco">−</button>
+          <output id="focus-max" aria-live="polite"></output>
+          <button type="button" data-step="focus.max" data-d="1" aria-label="Aumentar o máximo de pontos de foco">+</button>
+        </div>
+      </div>
     </div>
     <label class="f" style="margin-top:8px">Magias conhecidas / preparadas<textarea data-k="spells" rows="6" placeholder="Truques: …&#10;1º: …"></textarea></label>
   </section>
@@ -406,7 +422,33 @@ function fillInputs(){
     if (el.classList.contains('prof')) el.dataset.r = el.value;
   });
   renderStrikes();
+  renderFocus();
 }
+
+// ---------- pontos de foco: começam em 0, máximo até 3, atual nunca passa do máximo ----------
+const FOCUS_CAP = 3;
+function renderFocus(){
+  const max = Math.max(0, Math.min(FOCUS_CAP, n('focus.max')));
+  const cur = Math.max(0, Math.min(max, n('focus.cur')));
+  document.getElementById('focus-max').textContent = max;
+  document.getElementById('focus-cur').textContent = cur;
+  const btn = (k, d) => document.querySelector(`[data-step="${k}"][data-d="${d}"]`);
+  btn('focus.cur', -1).disabled = cur <= 0;
+  btn('focus.cur', 1).disabled = cur >= max;
+  btn('focus.max', -1).disabled = max <= 0;
+  btn('focus.max', 1).disabled = max >= FOCUS_CAP;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-step]');
+  if (!b) return;
+  let max = Math.max(0, Math.min(FOCUS_CAP, n('focus.max')));
+  let cur = Math.max(0, Math.min(max, n('focus.cur')));
+  const d = parseInt(b.dataset.d, 10);
+  if (b.dataset.step === 'focus.max'){ max = Math.max(0, Math.min(FOCUS_CAP, max + d)); cur = Math.min(cur, max); }
+  else cur = Math.max(0, Math.min(max, cur + d));
+  state.f['focus.max'] = max; state.f['focus.cur'] = cur;
+  save(); renderFocus();
+});
 
 // ---------- cálculos ----------
 // INFO guarda, para cada campo calculado, as parcelas mostradas no popup do "i"
