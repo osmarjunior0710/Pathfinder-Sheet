@@ -408,7 +408,9 @@ ATTRS.forEach(a => DEFAULTS['attr.'+a] = 10);
 let state = load() || blank();
 
 function blank(){ return { f:{}, strikes:[newStrike('Punho')], spells:[] }; }
-const SPELL_TYPES = ['Magias', 'Truques Mágicos', 'Magia de Foco', 'Magia Inata'];
+const SPELL_TYPES = ['Magias', 'Truques', 'Foco', 'Inata'];
+// nomes antigos dos tipos, para cards já salvos
+const OLD_SPELL_TYPES = {'Truques Mágicos':'Truques', 'Magia de Foco':'Foco', 'Magia Inata':'Inata'};
 const SPELL_TRADS = ['Arcanas', 'Primais', 'Ocultistas', 'Divinas'];
 // tradição padrão do card: a da Conjuração, se bater com uma das quatro
 function defaultTrad(){
@@ -418,10 +420,10 @@ function defaultTrad(){
 function newSpell(){ return {name:'', type:'Magias', trad:defaultTrad(), prep:false, circle:1, actions:2, desc:'', m:false, s:false, v:false}; }
 // cards do formato anterior: guarda o que existia no texto livre
 function migrateSpell(sp){
-  if (sp.type !== undefined) return sp;
+  if (sp.type !== undefined){ if (OLD_SPELL_TYPES[sp.type]) sp.type = OLD_SPELL_TYPES[sp.type]; return sp; }
   const extra = [['Alcance', sp.range], ['Área / Alvos', sp.area], ['Duração', sp.duration], ['Dano', sp.dice],
                  ['Traços', sp.traits], ['Elevada', sp.heightened]].filter(([,x]) => x && String(x).trim());
-  const old = {name: sp.name || '', type: sp.level === '0' ? 'Truques Mágicos' : 'Magias', trad: defaultTrad(), prep: false,
+  const old = {name: sp.name || '', type: sp.level === '0' ? 'Truques' : 'Magias', trad: defaultTrad(), prep: false,
     circle: sp.level === '0' ? 0 : (parseInt(sp.level,10) || 1), actions: (String(sp.actions || '').match(/◆/g) || []).length || '',
     desc: [sp.desc || '', ...extra.map(([k,x]) => `${k}: ${x}`)].filter(Boolean).join('\n'), m:false, s:false, v:false};
   return old;
@@ -553,7 +555,9 @@ function renderStrikes(){
 
 function renderSpells(){
   if (!Array.isArray(state.spells)) state.spells = [];
+  const before = JSON.stringify(state.spells);
   state.spells = state.spells.map(migrateSpell);
+  if (JSON.stringify(state.spells) !== before) save();
   const opt = list => list.map(o => `<option>${o}</option>`).join('');
   const box = document.getElementById('spells');
   const card = (sp,i) => `
