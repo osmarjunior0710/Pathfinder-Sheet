@@ -307,13 +307,13 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
       <label class="f" title="Peças de platina">PL<input type="number" min="0" data-k="coin.pp"></label>
     </div>
     <h3>Itens e peso</h3>
-    <div class="gear-head"><span>Item</span><span>Peso</span></div>
-    <div id="gear" class="gear"></div>
-    <div class="grid g2 bulk" style="margin-top:8px">
+    <div class="grid g2 bulk">
       <label class="f">Peso atual<span class="big" data-out="bulk.cur"></span></label>
       <label class="f">Peso máx<span class="big" data-out="bulk.max"></span></label>
     </div>
     <p class="note" id="bulk-warn" hidden>Acima do peso máximo.</p>
+    <div class="gear-head" style="margin-top:10px"><span>Item</span><span>Peso</span></div>
+    <div id="gear" class="gear"></div>
     <p class="note">No peso, use um número ou L (leve). Cada 10 L contam 1; menos de 10 L não somam.</p>
     <label class="f" style="margin-top:8px">Itens (texto livre)<textarea data-k="gear" rows="6"></textarea></label>
   </section>
