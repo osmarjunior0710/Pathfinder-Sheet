@@ -28,10 +28,19 @@
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.toolbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;flex-wrap:wrap;gap:var(--pad);align-items:center;justify-content:space-between;
+.toolbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;flex-wrap:nowrap;gap:var(--pad);align-items:center;justify-content:space-between;
   padding-block:var(--pad);padding-left:max(var(--pad),env(safe-area-inset-left,0px));padding-right:max(var(--pad),env(safe-area-inset-right,0px));background:var(--card);border-bottom:1px solid var(--line)}
 .toolbar h1{font-size:16px;margin:0;letter-spacing:.02em}
-.toolbar .actions{display:flex;flex-wrap:wrap;gap:var(--pad)}
+.toolbar .ttl{min-width:0;flex:1}
+.toolbar .sub{margin:0;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* engrenagem com o menu de Nova ficha / Exportar / Importar */
+.menu{position:relative;flex:none}
+#btn-menu{display:flex;align-items:center;justify-content:center;padding:var(--pad)}
+#btn-menu svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#btn-menu[aria-expanded="true"]{border-color:var(--accent);color:var(--accent)}
+#menu{position:absolute;right:0;top:calc(100% + var(--pad));z-index:7;display:flex;flex-direction:column;gap:var(--pad);min-width:11rem;
+  background:var(--card);border:1px solid var(--line);border-radius:8px;padding:var(--pad);box-shadow:0 8px 28px rgba(0,0,0,.22)}
+#menu button{text-align:left;width:100%}
 button,.btn{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--field);color:var(--ink);
   border-radius:6px;padding:var(--pad)}
 button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
@@ -177,11 +186,19 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
 </head>
 <body>
 <header class="toolbar">
-  <h1>Ficha Pathfinder 2e</h1>
-  <div class="actions">
-    <button id="btn-new">Nova ficha</button>
-    <button id="btn-export">Exportar</button>
-    <button id="btn-import">Importar</button>
+  <div class="ttl">
+    <h1>Ficha Pathfinder 2e</h1>
+    <p class="sub" id="subtitle"></p>
+  </div>
+  <div class="menu">
+    <button type="button" id="btn-menu" aria-label="Opções da ficha" aria-haspopup="true" aria-expanded="false" aria-controls="menu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+    <div id="menu" role="menu" hidden>
+      <button id="btn-new" role="menuitem">Nova ficha</button>
+      <button id="btn-export" role="menuitem">Exportar</button>
+      <button id="btn-import" role="menuitem">Importar</button>
+    </div>
     <input type="file" id="file-import" accept=".json,application/json" hidden>
   </div>
 </header>
@@ -878,6 +895,10 @@ function check(key, attr, armorPen=0){
 }
 function compute(){
   const lvl = n('level');
+  // subtítulo do cabeçalho: "Nome, o Classe nível N"
+  const nome = String(v('name')).trim(), classe = String(v('class')).trim();
+  document.getElementById('subtitle').textContent =
+    (nome || 'Personagem sem nome') + (classe ? `, o ${classe}` : '') + ` nível ${lvl || 1}`;
   ATTRS.forEach(a => {
     const m = mod(a); out('mod.'+a, sg(m));
     setInfo('mod.'+a, 'Modificador de ' + ATTR_NAMES[a],
@@ -1133,10 +1154,21 @@ function armed(btn, label){
   setTimeout(() => { btn.classList.remove('armed'); btn.textContent = old; }, 3000);
   return false;
 }
+// ---------- menu da engrenagem ----------
+function setMenu(open){
+  document.getElementById('menu').hidden = !open;
+  document.getElementById('btn-menu').setAttribute('aria-expanded', String(open));
+}
+document.getElementById('btn-menu').onclick = e => { e.stopPropagation(); setMenu(document.getElementById('menu').hidden); };
+document.addEventListener('click', e => { if (!e.target.closest('.menu')) setMenu(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
+
 document.getElementById('btn-new').onclick = e => {
-  if (!armed(e.currentTarget, 'Apagar a atual?')) return;
+  if (!armed(e.currentTarget, 'Apagar a atual?')) return;   // o menu fica aberto para o segundo clique
   state = blank(); save(); fillInputs(); compute(); growNotes();
   e.currentTarget.classList.remove('armed'); e.currentTarget.textContent = 'Nova ficha';
+  setMenu(false);
+  toast('Ficha nova criada.');
 };
 // ---------- exportar / importar arquivo ----------
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closePop(); document.getElementById('io').hidden = true; } });
@@ -1161,6 +1193,7 @@ document.getElementById('io-copy').onclick = () => {
     .catch(() => { t.focus(); t.select(); toast('Texto selecionado: copie com Ctrl+C ou pelo menu do celular.'); });
 };
 document.getElementById('btn-export').onclick = () => {
+  setMenu(false);
   const data = { app: 'ficha-pf2e', versao: 1, exportadoEm: new Date().toISOString(), ...state };
   if (IN_FRAME){
     document.getElementById('io-text').value = JSON.stringify(data, null, 2);
@@ -1174,7 +1207,7 @@ document.getElementById('btn-export').onclick = () => {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
   toast('Ficha exportada: ' + a.download);
 };
-document.getElementById('btn-import').onclick = () => document.getElementById('file-import').click();
+document.getElementById('btn-import').onclick = () => { setMenu(false); document.getElementById('file-import').click(); };
 document.getElementById('file-import').onchange = e => {
   const file = e.target.files[0];
   if (!file) return;
