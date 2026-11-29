@@ -58,7 +58,13 @@ textarea{resize:vertical;min-height:70px}
 @media (max-width:520px){.g6{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .big{font-size:20px;font-weight:700;text-align:center;background:var(--out);border-radius:6px;padding:var(--pad) 0;display:block}
 output{display:block;white-space:nowrap;text-align:center;font-weight:700;background:var(--out);border-radius:5px;padding:var(--pad)}
-#attrs{row-gap:calc(var(--pad) * 3)}
+#attrs,#cp-attrs{row-gap:calc(var(--pad) * 3)}
+.cpgear-head,.cpgear-row{display:grid;grid-template-columns:minmax(0,1fr) 3.2rem 4.5rem;gap:var(--pad);align-items:center}
+.cpgear-head{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.cpgear-head span:not(:first-child),.cpgear-row .inv{text-align:center;justify-self:center}
+.cpgear-row .w{text-align:center}
+.cp-prog{display:flex;flex-wrap:wrap;gap:calc(var(--pad) * 3)}
+.cp-prog .chk{font-size:14px;color:var(--ink)}
 .attr-box{text-align:center}
 .attr-box .mod{font-size:18px;font-weight:700;background:var(--out);border-radius:6px;padding:var(--pad) 0}
 .attr-box .an{font-size:13px;color:var(--ink)}
@@ -144,7 +150,7 @@ input.invalid{border-color:var(--bad);color:var(--bad)}
 .stepper button:disabled{opacity:.35;cursor:default}
 .stepper output{font-size:18px;display:flex;align-items:center;justify-content:center}
 .tab-off{display:none}
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
   background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.08);
   padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
 .tabbar button{border:0;border-radius:0;background:transparent;color:var(--muted);font-weight:600;
@@ -356,6 +362,113 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
     <h2>Anotações</h2>
     <textarea data-k="notes" rows="8"></textarea>
   </section>
+  <section class="wide" data-tab="pet">
+    <h2>Companheiro</h2>
+    <div class="grid g4">
+      <label class="f">Nome do companheiro<input data-k="cp.name"></label>
+      <label class="f">Tipo<input data-k="cp.type" placeholder="Lobo, Urso…"></label>
+      <label class="f">Tamanho<input data-k="cp.size"></label>
+      <label class="f">Nível<input type="number" min="1" max="20" id="cp-level" data-k="cp.level" title="Vazio = mesmo nível do personagem"></label>
+    </div>
+  </section>
+
+  <section class="wide" data-tab="pet">
+    <h2>Modificadores de Atributo</h2>
+    <div class="grid g6" id="cp-attrs"></div>
+    <p class="note">Aqui vai o modificador direto (+3, +2…), como no bloco de estatísticas do companheiro.</p>
+  </section>
+
+  <section data-tab="pet">
+    <h2>Defesa</h2>
+    <div class="stat-line">
+      <div style="flex:1">
+        <div class="grid g4">
+          <label class="f">Prof.<select class="prof" data-k="cp.ac.prof"></select></label>
+          <label class="f">Limite DES<input type="number" data-k="cp.ac.cap" placeholder="—" title="Vazio = sem limite"></label>
+          <label class="f">Item<input type="number" data-k="cp.ac.item"></label>
+          <label class="f">Penalidade<input type="number" data-k="cp.armor.check" title="Penalidade de teste da armadura (barda). Valor negativo."></label>
+        </div>
+      </div>
+      <label class="f" style="width:4.5rem">CA<span class="big" data-out="cp.ac"></span></label>
+    </div>
+    <h3>Salvamentos e Percepção</h3>
+    <div class="rows" id="cp-saves"></div>
+    <label class="f" style="margin-top:var(--pad)">Sentidos<input data-k="cp.senses"></label>
+    <textarea class="notes" data-k="cp.saves.notes" rows="1" placeholder="Anotações de salvamentos" aria-label="Anotações de salvamentos" style="margin-top:var(--pad)"></textarea>
+  </section>
+
+  <section data-tab="pet">
+    <h2>Pontos de Vida</h2>
+    <div class="grid g3">
+      <label class="f">PV do tipo<input type="number" data-k="cp.hp.anc" title="PV de ancestralidade do tipo de companheiro"></label>
+      <label class="f">PV Máximo<span class="big" data-out="cp.hp.max"></span></label>
+      <label class="f">PV Atual<input type="number" data-k="cp.hp.cur" class="big"></label>
+      <label class="f">Temporário<input type="number" data-k="cp.hp.temp"></label>
+      <label class="f">Ferido<input type="number" min="0" data-k="cp.wounded"></label>
+      <label class="f">Morrendo<input type="number" min="0" data-k="cp.dying"></label>
+    </div>
+    <div class="grid g2" style="margin-top:var(--pad)">
+      <label class="f">Resistências e imunidades<input data-k="cp.resist"></label>
+      <label class="f">Condições<input data-k="cp.conditions"></label>
+    </div>
+    <h3>Velocidade</h3>
+    <div class="grid g2">
+      <label class="f">Velocidade (metros)<input data-k="cp.speed"></label>
+      <label class="f">Tipos de movimento e anotações<input data-k="cp.speed.notes"></label>
+    </div>
+  </section>
+
+  <section data-tab="pet">
+    <h2>Perícias</h2>
+    <div class="rows" id="cp-skills"></div>
+  </section>
+
+  <section class="wide" data-tab="pet">
+    <h2>Golpes Corpo a Corpo</h2>
+    <div id="cp-strikes"></div>
+    <h3>Prestar Suporte</h3>
+    <textarea class="notes" data-k="cp.support" rows="1" placeholder="O que o companheiro faz quando usa Prestar Suporte" aria-label="Prestar Suporte"></textarea>
+  </section>
+
+  <section data-tab="pet">
+    <h2>Progressão</h2>
+    <div class="comps cp-prog">
+      <label class="chk"><input type="checkbox" data-k="cp.mature"> Maduro</label>
+      <label class="chk"><input type="checkbox" data-k="cp.nimble"> Ágil</label>
+      <label class="chk"><input type="checkbox" data-k="cp.savage"> Selvagem</label>
+    </div>
+    <h3>Manobra avançada</h3>
+    <div class="grid g4">
+      <label class="f" style="grid-column:span 2">Nome<input data-k="cp.man.name"></label>
+      <label class="f">Ações<input data-k="cp.man.actions"></label>
+      <label class="f">Página<input data-k="cp.man.page"></label>
+    </div>
+    <label class="f" style="margin-top:var(--pad)">Traços<input data-k="cp.man.traits"></label>
+    <textarea class="notes" data-k="cp.man.desc" rows="1" placeholder="Descrição" aria-label="Descrição da manobra" style="margin-top:var(--pad)"></textarea>
+  </section>
+
+  <section data-tab="pet">
+    <h2>Itens de Companheiro</h2>
+    <div class="cpgear-head"><span>Item</span><span>Invest.</span><span>Volume</span></div>
+    <div id="cpgear" class="gear"></div>
+  </section>
+
+  <section class="wide" data-tab="pet">
+    <h2>Detalhes</h2>
+    <div class="grid g4">
+      <label class="f">Variedade<input data-k="cp.breed"></label>
+      <label class="f">Idade<input data-k="cp.age"></label>
+      <label class="f">Gênero e pronomes<input data-k="cp.gender"></label>
+      <label class="f">Peso<input data-k="cp.weight"></label>
+      <label class="f">Altura<input data-k="cp.height"></label>
+      <label class="f" style="grid-column:span 3">Atitude<input data-k="cp.attitude"></label>
+    </div>
+    <div class="grid g2" style="margin-top:var(--pad)">
+      <label class="f">Gostos<input data-k="cp.likes"></label>
+      <label class="f">Aversões<input data-k="cp.dislikes"></label>
+    </div>
+    <textarea class="notes" data-k="cp.notes" rows="1" placeholder="Anotações" aria-label="Anotações do companheiro" style="margin-top:var(--pad)"></textarea>
+  </section>
 </main>
 
 <nav class="tabbar" role="tablist" aria-label="Partes da ficha">
@@ -367,6 +480,8 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg>Magias</button>
   <button type="button" role="tab" data-go="bag" aria-selected="false">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l1 12H5z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M8 13h8"/></svg>Mochila</button>
+  <button type="button" role="tab" data-go="pet" aria-selected="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="10" r="2"/><circle cx="9.5" cy="5.5" r="2"/><circle cx="14.5" cy="5.5" r="2"/><circle cx="18.5" cy="10" r="2"/><path d="M12 11c-3 0-6 4.5-6 7a3 3 0 0 0 3 3c1.2 0 2-.6 3-.6s1.8.6 3 .6a3 3 0 0 0 3-3c0-2.5-3-7-6-7z"/></svg>Pet</button>
 </nav>
 
 <script>
@@ -401,6 +516,10 @@ const DEFAULTS = {
   
 };
 ATTRS.forEach(a => DEFAULTS['attr.'+a] = 10);
+// companheiro: começa treinado em CA, salvamentos, Percepção e nos golpes; golpes somam FOR no dano
+Object.assign(DEFAULTS, {'cp.ac.prof':1, 'cp.fort.prof':1, 'cp.ref.prof':1, 'cp.will.prof':1, 'cp.perc.prof':1,
+  'cp.atk1.attr':'FOR', 'cp.atk2.attr':'FOR', 'cp.atk1.prof':1, 'cp.atk2.prof':1, 'cp.atk1.addFor':true, 'cp.atk2.addFor':true});
+ATTRS.forEach(a => DEFAULTS['cp.mod.'+a] = 0);
 
 let state = load() || blank();
 
@@ -525,6 +644,70 @@ function loreRow(i){
 document.getElementById('classdc').innerHTML = head('') + row('cdc', 'CD de Classe', null, '10 + atributo-chave + proficiência');
 document.getElementById('slots').innerHTML = Array.from({length:10},(_,i)=>i+1).map(l =>
   `<label class="slot">${l}º<div><input type="number" data-k="slot.${l}.max" aria-label="Total ${l}º"><input type="number" data-k="slot.${l}.used" aria-label="Usados ${l}º"></div></label>`).join('');
+// ---------- companheiro (pet) ----------
+const CP_SAVES = [['cp.fort','Fortitude','CON'],['cp.ref','Reflexos','DES'],['cp.will','Vontade','SAB'],['cp.perc','Percepção','SAB']];
+// [chave, nome, atributo, sofre penalidade de armadura]
+const CP_SKILLS = [['acrobacia','Acrobacia','DES',1],['atletismo','Atletismo','FOR',1],['diplomacia','Diplomacia','CAR'],['enganacao','Enganação','CAR'],
+  ['furtividade','Furtividade','DES',1],['intimidacao','Intimidação','CAR'],['ladroagem','Ladroagem','DES',1],['atuacao','Atuação','CAR'],['sobrevivencia','Sobrevivência','SAB']];
+const CP_DMG_TYPES = ['Perfurante','Cortante','Contundente'];
+document.getElementById('cp-attrs').innerHTML = ATTRS.map(a =>
+  `<div class="f attr-box">
+     <label class="an" for="cp-attr-${a}"><b>${a}</b>${ATTR_NAMES[a].slice(3)}</label>
+     <div class="stepper">
+       <button type="button" data-cstep="${a}" data-d="-1" aria-label="Diminuir ${ATTR_NAMES[a]} do companheiro">−</button>
+       <input type="number" id="cp-attr-${a}" data-k="cp.mod.${a}">
+       <button type="button" data-cstep="${a}" data-d="1" aria-label="Aumentar ${ATTR_NAMES[a]} do companheiro">+</button>
+     </div>
+   </div>`).join('');
+document.getElementById('cp-attrs').addEventListener('click', e => {
+  const b = e.target.closest('[data-cstep]');
+  if (!b) return;
+  const k = 'cp.mod.' + b.dataset.cstep;
+  const val = Math.max(-5, Math.min(10, n(k) + parseInt(b.dataset.d, 10)));
+  state.f[k] = String(val);
+  document.getElementById('cp-attr-' + b.dataset.cstep).value = val;
+  save(); compute();
+});
+document.getElementById('cp-saves').innerHTML = head('') + CP_SAVES.map(s => row(s[0], s[1], s[2])).join('');
+document.getElementById('cp-skills').innerHTML = head('Perícia') +
+  CP_SKILLS.map(s => row('cp.sk.' + s[0], s[1], s[2], s[3] ? 'Sofre penalidade de armadura' : '')).join('');
+document.getElementById('cp-strikes').innerHTML = [1,2].map(i => {
+  const k = 'cp.atk' + i;
+  return `<div class="strike">
+    <input data-k="${k}.name" placeholder="Ataque desarmado ${i} (ex.: Mandíbula)" aria-label="Nome do ataque ${i}">
+    <div class="grid g4">
+      <label class="f">Atributo<select data-k="${k}.attr"><option>FOR</option><option>DES</option></select></label>
+      <label class="f">Prof.<select class="prof" data-k="${k}.prof"></select></label>
+      <label class="f">Item<input type="number" data-k="${k}.item"></label>
+      <label class="chk"><input type="checkbox" data-k="${k}.agile"> ágil</label>
+    </div>
+    <div class="grid g4">
+      <label class="f">Dados<input data-k="${k}.dice" placeholder="1d8"></label>
+      <label class="chk"><input type="checkbox" data-k="${k}.addFor"> +FOR</label>
+      <label class="f">Extra<input type="number" data-k="${k}.extra"></label>
+      <label class="f">Tipo<select data-k="${k}.type">${CP_DMG_TYPES.map(t => `<option>${t}</option>`).join('')}</select></label>
+    </div>
+    <div class="grid g2">
+      <label class="f">Outro<input data-k="${k}.other" placeholder="1d6 persistente…"></label>
+      <label class="f">Traços<input data-k="${k}.traits"></label>
+    </div>
+    <div class="res">
+      <span>Ataque <b data-out="${k}.hit"></b></span>
+      <span>Dano <b data-out="${k}.dmg"></b></span>
+    </div>
+  </div>`;
+}).join('');
+const renderCpGear = () => grow('cpgear', growCount('cpgear', ['name', 'bulk'], 1), cpGearRow);
+function cpGearRow(i){
+  const d = document.createElement('div');
+  d.className = 'cpgear-row';
+  d.innerHTML = `<input data-k="cpgear${i}.name" placeholder="Item" aria-label="Item do companheiro ${i}">
+    <input class="inv" type="checkbox" data-k="cpgear${i}.inv" aria-label="Investido">
+    <input class="w" data-k="cpgear${i}.bulk" placeholder="—" aria-label="Volume do item ${i}" autocomplete="off">`;
+  d.querySelectorAll('[data-k]').forEach(fillEl);
+  return d;
+}
+
 document.querySelectorAll('select.attrsel').forEach(s => s.innerHTML = ATTRS.map(a=>`<option>${a}</option>`).join(''));
 document.querySelectorAll('select.prof').forEach(s => { if (!s.options.length) s.innerHTML = PROF.map((p,i)=>`<option value="${i}" title="${p[1]}">${p[0]} (${p[1]})</option>`).join(''); });
 
@@ -628,7 +811,8 @@ function fillEl(el){
 function fillInputs(){
   document.getElementById('lores').replaceChildren();
   document.getElementById('gear').replaceChildren();
-  renderLores(); renderGear();
+  document.getElementById('cpgear').replaceChildren();
+  renderLores(); renderGear(); renderCpGear();
   document.querySelectorAll('[data-k]').forEach(fillEl);
   renderStrikes();
   renderSpells();
@@ -765,8 +949,63 @@ function compute(){
   document.querySelector('.bulk').classList.toggle('over', bcur > bmax);
   document.getElementById('bulk-warn').hidden = !(bcur > bmax);
 
+  computePet(lvl);
+
   decorate();
   if (popKey) { if (popBtn && popBtn.isConnected) renderPop(); else closePop(); }
+}
+
+// contas do companheiro: usa os modificadores dele e o nível dele (vazio = nível do personagem)
+function computePet(lvl){
+  const clvl = n('cp.level') || lvl;
+  document.getElementById('cp-level').placeholder = String(lvl);
+  const cm = a => n('cp.mod.' + a);
+  const cprof = r => { r = parseInt(r,10) || 0; return r === 0 ? 0 : r*2 + clvl; };
+  const cprofLabel = r => { r = parseInt(r,10) || 0; return r === 0 ? 'Proficiência: Destreinado' : `Proficiência: ${PROF[r][1]} (${r*2} + nível ${clvl})`; };
+  const ccheck = (key, attr, pen=0) => {
+    const m = cm(attr), r = v(key+'.prof'), p = cprof(r), it = n(key+'.item'), ms = n(key+'.misc');
+    const parts = [[attrLabel(attr), sg(m)], [cprofLabel(r), sg(p)], ['Bônus de item', sg(it)], ['Outros', sg(ms)]];
+    if (pen) parts.push(['Penalidade de teste da armadura', sg(pen)]);
+    return { total: m + p + it + ms + pen, parts };
+  };
+
+  const ccon = cm('CON'), canc = n('cp.hp.anc'), chp = canc + (6 + ccon) * clvl;
+  out('cp.hp.max', chp);
+  setInfo('cp.hp.max', 'PV Máximo do companheiro', [['PV do tipo', String(canc)], [`6 por nível (6 × ${clvl})`, sg(6*clvl)],
+    [`Constituição (${sg(ccon)} × nível ${clvl})`, sg(ccon*clvl)]], String(chp));
+
+  const capRaw = v('cp.ac.cap'), dm = cm('DES'), cap = capRaw === '' ? null : (parseInt(capRaw,10) || 0);
+  const dex = cap === null ? dm : Math.min(dm, cap), acR = v('cp.ac.prof'), acP = cprof(acR), aci = n('cp.ac.item');
+  const cac = 10 + dex + acP + aci;
+  out('cp.ac', cac);
+  setInfo('cp.ac', 'CA do companheiro', [['Base', '10'],
+    [cap !== null && dm > cap ? `Destreza (${sg(dm)}, limitada a ${sg(cap)})` : attrLabel('DES'), sg(dex)],
+    [cprofLabel(acR), sg(acP)], ['Bônus de item', sg(aci)]], String(cac));
+
+  CP_SAVES.forEach(([k,name,a]) => { const c = ccheck(k, a); out(k, sg(c.total)); setInfo(k, name + ' do companheiro', c.parts, sg(c.total)); });
+  const pen = Math.min(0, n('cp.armor.check'));
+  CP_SKILLS.forEach(([k,name,a,armor]) => {
+    const c = ccheck('cp.sk.' + k, a, armor ? pen : 0); out('cp.sk.' + k, sg(c.total));
+    setInfo('cp.sk.' + k, name + ' do companheiro', c.parts, sg(c.total));
+  });
+
+  [1,2].forEach(i => {
+    const k = 'cp.atk' + i, a = v(k+'.attr') || 'FOR', r = v(k+'.prof');
+    const m = cm(a), p = cprof(r), it = n(k+'.item'), atk = m + p + it, step = v(k+'.agile') ? 4 : 5;
+    const nm = v(k+'.name') || 'Ataque ' + i;
+    out(k+'.hit', [atk, atk-step, atk-2*step].map(sg).join(' / '));
+    setInfo(k+'.hit', nm + ': ataque', [[attrLabel(a), sg(m)], [cprofLabel(r), sg(p)], ['Bônus de item', sg(it)]], sg(atk),
+      `2º ataque no turno: ${sg(atk-step)} (−${step}). 3º em diante: ${sg(atk-2*step)} (−${2*step}).`);
+    const addFor = !!v(k+'.addFor'), fm = addFor ? cm('FOR') : 0, ex = n(k+'.extra'), bonus = fm + ex;
+    const dice = v(k+'.dice'), other = String(v(k+'.other')).trim(), type = v(k+'.type') || CP_DMG_TYPES[0];
+    const dtxt = dice ? dice + (bonus ? (bonus > 0 ? '+' : '') + bonus : '') + ' ' + type.toLowerCase() + (other ? ' + ' + other : '') : '—';
+    out(k+'.dmg', dtxt);
+    const dp = [['Dados', dice || '—']];
+    if (addFor) dp.push([attrLabel('FOR'), sg(fm)]);
+    dp.push(['Dano extra', sg(ex)]);
+    if (other) dp.push(['Outro', other]);
+    setInfo(k+'.dmg', nm + ': dano', dp, dtxt, addFor ? '' : 'A Força não está somando no dano.');
+  });
 }
 
 // coloca o botão "i" logo depois do número, dentro do mesmo campo
@@ -850,6 +1089,7 @@ function onChange(e){
   if (el.classList.contains('prof')) { el.dataset.r = el.value; shortProf(el); }
   if (/^lore\d+\.name$/.test(el.dataset.k || '')) renderLores();
   if (/^gear\d+\.(name|bulk)$/.test(el.dataset.k || '')) renderGear();
+  if (/^cpgear\d+\.(name|bulk)$/.test(el.dataset.k || '')) renderCpGear();
   save(); compute();
 }
 document.getElementById('strikes').addEventListener('click', e => {
@@ -934,7 +1174,7 @@ document.addEventListener('focusout', e => { if (e.target.matches?.('select.prof
 document.querySelectorAll('select.prof').forEach(shortProf);
 
 // ---------- abas ----------
-const TABS = ['attr', 'combat', 'magic', 'bag'];
+const TABS = ['attr', 'combat', 'magic', 'bag', 'pet'];
 function showTab(t){
   if (!TABS.includes(t)) t = 'attr';
   document.querySelectorAll('main > section').forEach(sec => sec.classList.toggle('tab-off', sec.dataset.tab !== t));
