@@ -128,6 +128,12 @@ input.invalid{border-color:var(--bad);color:var(--bad)}
   bottom:calc(var(--tabbar-h, 60px) + var(--pad) + env(safe-area-inset-bottom,0px));
   background:var(--ink);color:var(--card);border-radius:6px;padding:var(--pad);font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
 #toast.bad{background:var(--bad);color:#fff}
+/* janela do Exportar quando a ficha roda dentro de um artefato (lá não dá para baixar arquivo) */
+#io{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;
+  padding:max(var(--pad),env(safe-area-inset-top,0px)) max(var(--pad),env(safe-area-inset-right,0px)) max(var(--pad),env(safe-area-inset-bottom,0px)) max(var(--pad),env(safe-area-inset-left,0px))}
+#io .box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:var(--pad);width:min(640px,100%);display:grid;gap:var(--pad)}
+#io textarea{min-height:240px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace}
+#io .btns{display:flex;flex-wrap:wrap;gap:var(--pad);justify-content:flex-end}
 /* "i" informativo e popup */
 .info{position:relative;display:inline-block;vertical-align:middle;margin-left:var(--pad);flex:none;
   width:15px;height:15px;padding:0;border-radius:50%;
@@ -181,6 +187,14 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
 </header>
 
 <div id="toast" role="status" aria-live="polite" hidden></div>
+<div id="io" hidden>
+  <div class="box" role="dialog" aria-labelledby="io-title">
+    <h2 id="io-title">Exportar ficha</h2>
+    <p class="note" style="margin:0">Aqui não dá para baixar arquivo. Copie o texto e salve num arquivo .json para importar depois.</p>
+    <textarea id="io-text" readonly spellcheck="false" aria-label="Ficha em texto"></textarea>
+    <div class="btns"><button id="io-copy" class="primary">Copiar</button><button id="io-close">Fechar</button></div>
+  </div>
+</div>
 
 <main>
   <section class="wide" data-tab="attr">
@@ -1125,7 +1139,7 @@ document.getElementById('btn-new').onclick = e => {
   e.currentTarget.classList.remove('armed'); e.currentTarget.textContent = 'Nova ficha';
 };
 // ---------- exportar / importar arquivo ----------
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closePop(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closePop(); document.getElementById('io').hidden = true; } });
 function toast(msg, bad){
   const t = document.getElementById('toast');
   t.textContent = msg; t.classList.toggle('bad', !!bad); t.hidden = false;
@@ -1137,8 +1151,22 @@ function exportName(){
   const d = new Date(), z = x => String(x).padStart(2, '0');
   return `ficha-${nome}-${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}.json`;
 }
+// dentro de um artefato a ficha roda num quadro (iframe) que bloqueia downloads
+const IN_FRAME = (() => { try { return window.self !== window.top; } catch(e) { return true; } })();
+document.getElementById('io-close').onclick = () => document.getElementById('io').hidden = true;
+document.getElementById('io').addEventListener('click', e => { if (e.target.id === 'io') e.currentTarget.hidden = true; });
+document.getElementById('io-copy').onclick = () => {
+  const t = document.getElementById('io-text');
+  navigator.clipboard.writeText(t.value).then(() => toast('Ficha copiada.'))
+    .catch(() => { t.focus(); t.select(); toast('Texto selecionado: copie com Ctrl+C ou pelo menu do celular.'); });
+};
 document.getElementById('btn-export').onclick = () => {
   const data = { app: 'ficha-pf2e', versao: 1, exportadoEm: new Date().toISOString(), ...state };
+  if (IN_FRAME){
+    document.getElementById('io-text').value = JSON.stringify(data, null, 2);
+    document.getElementById('io').hidden = false;
+    return;
+  }
   const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
   const a = document.createElement('a');
   a.href = url; a.download = exportName();

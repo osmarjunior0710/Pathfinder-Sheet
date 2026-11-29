@@ -10,8 +10,12 @@ Ficha editável de Pathfinder 2e (regras originais, pré-Remaster), em portuguê
 
 ## Onde a ficha roda
 
-O grupo usa a ficha como página web: o `index.html` aberto no navegador (por exemplo pelo GitHub Pages). O link de artefato do Claude não é usado.
+A ficha roda em dois lugares, e **toda mudança vai para os dois**:
+1. **Página web do grupo:** o `index.html` no GitHub Pages (https://osmarjunior0710.github.io/Pathfinder-Sheet/), atualizado por commit e push na branch.
+2. **Artefato para testes rápidos:** https://claude.ai/artifact/CXRW8V6cS5UYivVmF9q8Xx. Gere o arquivo com `python3 tools/gerar_artefato.py <saida.html>`, que tira `<!doctype>`, `<html>`, `<head>` e `<body>` porque o publicador adiciona esse esqueleto. Depois publique esse arquivo no mesmo link.
+
+Como a ficha funciona:
 - **Salvamento:** a ficha salva sozinha no `localStorage` do navegador.
-- **Exportar:** baixa um arquivo `.json` com o nome `ficha-<nome>-<data>.json`.
+- **Exportar:** na página, baixa um arquivo `ficha-<nome>-<data>.json`. Dentro do artefato (um iframe que bloqueia downloads), mostra o texto da ficha com o botão Copiar.
 - **Importar:** abre o seletor de arquivos e preenche a ficha inteira com o arquivo escolhido.
-- **Confirmações:** "Nova ficha" e os botões de apagar pedem um segundo clique, em vez de usar `confirm()`.
+- **Confirmações:** "Nova ficha" e os botões de apagar pedem um segundo clique, porque `confirm()`, `alert()` e `window.print()` não funcionam no artefato.
