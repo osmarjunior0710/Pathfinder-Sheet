@@ -116,11 +116,10 @@ input.invalid{border-color:var(--bad);color:var(--bad)}
 .slot{text-align:center;font-size:11px;color:var(--muted)}
 .slot div{display:flex;gap:var(--pad)}
 .stat-line{display:flex;justify-content:space-between;align-items:center;gap:var(--pad)}
-#io{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;
-  padding:max(var(--pad),env(safe-area-inset-top,0px)) max(var(--pad),env(safe-area-inset-right,0px)) max(var(--pad),env(safe-area-inset-bottom,0px)) max(var(--pad),env(safe-area-inset-left,0px))}
-#io .box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:var(--pad);width:min(640px,100%);display:grid;gap:var(--pad)}
-#io textarea{min-height:240px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace}
-#io .btns{display:flex;flex-wrap:wrap;gap:var(--pad);justify-content:flex-end}
+#toast{position:fixed;left:50%;transform:translateX(-50%);z-index:20;max-width:calc(100vw - 4 * var(--pad));
+  bottom:calc(var(--tabbar-h, 60px) + var(--pad) + env(safe-area-inset-bottom,0px));
+  background:var(--ink);color:var(--card);border-radius:6px;padding:var(--pad);font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+#toast.bad{background:var(--bad);color:#fff}
 /* "i" informativo e popup */
 .info{position:relative;display:inline-block;vertical-align:middle;margin-left:var(--pad);flex:none;
   width:15px;height:15px;padding:0;border-radius:50%;
@@ -169,23 +168,11 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
     <button id="btn-new">Nova ficha</button>
     <button id="btn-export">Exportar</button>
     <button id="btn-import">Importar</button>
+    <input type="file" id="file-import" accept=".json,application/json" hidden>
   </div>
 </header>
 
-<div id="io" hidden>
-  <div class="box" role="dialog" aria-labelledby="io-title">
-    <h2 id="io-title"></h2>
-    <p class="note" id="io-help" style="margin:0"></p>
-    <textarea id="io-text" spellcheck="false"></textarea>
-    <div class="btns">
-      <label class="btn" id="io-file-lbl">Escolher arquivo .json<input type="file" id="io-file" accept=".json,application/json" hidden></label>
-      <button id="io-copy">Copiar</button>
-      <button id="io-load" class="primary">Carregar ficha</button>
-      <button id="io-close">Fechar</button>
-    </div>
-    <p class="note" id="io-msg" style="margin:0"></p>
-  </div>
-</div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
 
 <main>
   <section class="wide" data-tab="attr">
@@ -439,6 +426,8 @@ function migrateSpell(sp){
 function newStrike(name=''){ return {name, attr:'FOR', prof:1, item:0, dice:name==='Punho'?'1d4':'1d6', dmgAttr:'FOR', extra:0, type:name==='Punho'?'C':'', traits:name==='Punho'?'ágil, finesse, não letal, desarmado':'', agile:name==='Punho'}; }
 function load(){ try{ const s = JSON.parse(localStorage.getItem(STORE)); return s && s.f ? s : null; }catch(e){ return null; } }
 function save(){ try{ localStorage.setItem(STORE, JSON.stringify(state)); }catch(e){} }
+// pede ao navegador para não apagar os dados salvos sozinho quando faltar espaço
+try { navigator.storage?.persist?.().catch(() => {}); } catch(e) {}
 
 const v = k => (state.f[k] !== undefined && state.f[k] !== '') ? state.f[k] : (DEFAULTS[k] ?? (/^lore\d+\.attr$/.test(k) ? 'INT' : ''));
 const n = k => parseInt(v(k), 10) || 0;
@@ -893,46 +882,40 @@ document.getElementById('btn-new').onclick = e => {
   state = blank(); save(); fillInputs(); compute(); growNotes();
   e.currentTarget.classList.remove('armed'); e.currentTarget.textContent = 'Nova ficha';
 };
-const io = id => document.getElementById(id);
-function openIO(mode){
-  const exp = mode === 'export';
-  io('io-title').textContent = exp ? 'Exportar ficha' : 'Importar ficha';
-  io('io-help').textContent = exp
-    ? 'Copie o texto abaixo e guarde num arquivo ou mensagem. Para recuperar, use Importar.'
-    : 'Cole aqui o texto exportado, ou escolha um arquivo .json. A ficha atual será substituída.';
-  io('io-text').value = exp ? JSON.stringify(state, null, 2) : '';
-  io('io-text').readOnly = exp;
-  io('io-copy').hidden = !exp;
-  io('io-load').hidden = exp; io('io-file-lbl').hidden = exp;
-  io('io-msg').textContent = '';
-  io('io').hidden = false;
-  if (exp) io('io-text').select(); else io('io-text').focus();
+// ---------- exportar / importar arquivo ----------
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePop(); });
+function toast(msg, bad){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.toggle('bad', !!bad); t.hidden = false;
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => t.hidden = true, 4000);
 }
-io('btn-export').onclick = () => openIO('export');
-io('btn-import').onclick = () => openIO('import');
-io('io-close').onclick = () => io('io').hidden = true;
-io('io').addEventListener('click', e => { if (e.target.id === 'io') io('io').hidden = true; });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { io('io').hidden = true; closePop(); } });
-io('io-copy').onclick = () => {
-  const t = io('io-text');
-  navigator.clipboard.writeText(t.value)
-    .then(() => io('io-msg').textContent = 'Copiado.')
-    .catch(() => { t.select(); io('io-msg').textContent = 'Texto selecionado: use Ctrl+C (ou Copiar no celular).'; });
+function exportName(){
+  const nome = String(state.f.name || 'personagem').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'personagem';
+  const d = new Date(), z = x => String(x).padStart(2, '0');
+  return `ficha-${nome}-${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}.json`;
+}
+document.getElementById('btn-export').onclick = () => {
+  const data = { app: 'ficha-pf2e', versao: 1, exportadoEm: new Date().toISOString(), ...state };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = exportName();
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  toast('Ficha exportada: ' + a.download);
 };
-io('io-file').onchange = e => {
-  const f = e.target.files[0]; if (!f) return;
-  f.text().then(t => { io('io-text').value = t; io('io-msg').textContent = 'Arquivo lido. Clique em Carregar ficha.'; })
+document.getElementById('btn-import').onclick = () => document.getElementById('file-import').click();
+document.getElementById('file-import').onchange = e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  file.text().then(t => {
+    const s = JSON.parse(t);
+    if (!s || typeof s.f !== 'object' || s.f === null) throw new Error();
+    state = { f: s.f, strikes: Array.isArray(s.strikes) ? s.strikes : [], spells: Array.isArray(s.spells) ? s.spells : [] };
+    save(); fillInputs(); compute(); growNotes();
+    toast('Ficha carregada: ' + (state.f.name || file.name));
+  }).catch(() => toast('Esse arquivo não é uma ficha exportada por aqui.', true))
     .finally(() => e.target.value = '');
-};
-io('io-load').onclick = () => {
-  try {
-    const s = JSON.parse(io('io-text').value);
-    if (!s || typeof s.f !== 'object' || !Array.isArray(s.strikes)) throw new Error();
-    state = s; save(); fillInputs(); compute(); growNotes();
-    io('io').hidden = true;
-  } catch (err) {
-    io('io-msg').textContent = 'Não consegui ler esse texto. Cole exatamente o que foi exportado.';
-  }
 };
 
 // ---------- proficiência: a lista aberta mostra "T (Treinado)", o campo fechado mostra só "T" ----------

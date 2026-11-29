@@ -9,4 +9,5 @@ Ficha de personagem editável para Pathfinder 2ª edição (regras originais, pr
 - Cálculo automático de PV máximo, CA, salvamentos, Percepção, perícias, CD de classe, ataque e CD de magia, ataques (com penalidade de ataques múltiplos) e dano.
 - Lista de itens com peso (número ou L; cada 10 L contam 1) que cresce sozinha, com Peso atual e Peso máx (5 + mod. de FOR).
 - A penalidade de teste da armadura entra sozinha em Acrobacia, Atletismo, Furtividade e Ladroagem.
-- Salva sozinha no navegador. **Exportar** mostra a ficha como texto para copiar e guardar. **Importar** aceita esse texto colado ou um arquivo `.json`.
+- Salva sozinha no navegador (fica guardada mesmo fechando a página).
+- **Exportar** baixa a ficha num arquivo `.json`. **Importar** escolhe esse arquivo e preenche a ficha inteira, para fazer backup ou passar para outro aparelho.
