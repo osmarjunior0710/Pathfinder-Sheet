@@ -123,9 +123,20 @@ input.invalid{border-color:var(--bad);color:var(--bad)}
 .stepper button{font-size:18px;line-height:1;padding:4px 0;font-weight:700}
 .stepper button:disabled{opacity:.35;cursor:default}
 .stepper output{font-size:18px;display:flex;align-items:center;justify-content:center}
+.tab-off{display:none}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.08);
+  padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.tabbar button{border:0;border-radius:0;background:transparent;color:var(--muted);font-weight:600;
+  padding:10px 4px 12px;border-top:3px solid transparent;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13px}
+.tabbar button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabbar button[aria-selected="true"]{color:var(--accent);border-top-color:var(--accent)}
+@media (hover:hover){.tabbar button[aria-selected="false"]:hover{color:var(--ink)}}
+main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 @media print{
-  .toolbar,.no-print,.del{display:none!important}
+  .toolbar,.no-print,.del,.tabbar,.info{display:none!important}
+  .tab-off{display:block!important}
   body{background:#fff}
   section{break-inside:avoid}
 }
@@ -157,7 +168,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
 </div>
 
 <main>
-  <section class="wide">
+  <section class="wide" data-tab="attr">
     <h2>Personagem</h2>
     <div class="grid g4">
       <label class="f">Nome<input data-k="name"></label>
@@ -175,13 +186,13 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
     </div>
   </section>
 
-  <section class="wide">
+  <section class="wide" data-tab="attr">
     <h2>Atributos</h2>
     <div class="grid g6" id="attrs"></div>
     <p class="note">Digite o valor do atributo (10, 12, 14…). O modificador é calculado sozinho.</p>
   </section>
 
-  <section>
+  <section data-tab="combat">
     <h2>Pontos de Vida</h2>
     <div class="grid g3">
       <label class="f">PV Ancestralidade<input type="number" data-k="hp.anc"></label>
@@ -207,7 +218,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
     </div>
   </section>
 
-  <section>
+  <section data-tab="combat">
     <h2>Defesa</h2>
     <div class="stat-line">
       <div style="flex:1">
@@ -236,13 +247,13 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
     <div class="rows" id="saves"></div>
   </section>
 
-  <section>
+  <section data-tab="attr">
     <h2>Perícias</h2>
     <div class="rows" id="skills"></div>
     <p class="note">D destreinado (+0) · T treinado (+2 + nível) · E especialista (+4 + nível) · M mestre (+6 + nível) · L lendário (+8 + nível)</p>
   </section>
 
-  <section>
+  <section data-tab="combat">
     <h2>Classe e Magia</h2>
     <div class="rows" id="classdc"></div>
     <h3>Conjuração</h3>
@@ -277,14 +288,14 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
     <label class="f" style="margin-top:8px">Magias conhecidas / preparadas<textarea data-k="spells" rows="6" placeholder="Truques: …&#10;1º: …"></textarea></label>
   </section>
 
-  <section class="wide">
+  <section class="wide" data-tab="combat">
     <h2>Ataques</h2>
     <div id="strikes"></div>
     <button id="add-strike" class="no-print">+ Adicionar ataque</button>
     <p class="note">Ataque = mod. do atributo + proficiência + item. Mostra os 3 ataques com a penalidade de ataques múltiplos (−5/−10, ou −4/−8 se ágil).</p>
   </section>
 
-  <section>
+  <section data-tab="attr">
     <h2>Talentos</h2>
     <label class="f">Ancestralidade<textarea data-k="feats.anc"></textarea></label>
     <label class="f">Classe<textarea data-k="feats.cls"></textarea></label>
@@ -292,13 +303,13 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
     <label class="f">Gerais<textarea data-k="feats.gen"></textarea></label>
   </section>
 
-  <section>
+  <section data-tab="attr">
     <h2>Habilidades</h2>
     <label class="f">Habilidades de classe / ancestralidade<textarea data-k="abilities" rows="8"></textarea></label>
     <label class="f">Idiomas<textarea data-k="languages" rows="2"></textarea></label>
   </section>
 
-  <section>
+  <section data-tab="bag">
     <h2>Equipamento</h2>
     <div class="grid coins">
       <label class="f" title="Peças de cobre">PC<input type="number" min="0" data-k="coin.cp"></label>
@@ -318,11 +329,20 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
     <label class="f" style="margin-top:8px">Itens (texto livre)<textarea data-k="gear" rows="6"></textarea></label>
   </section>
 
-  <section class="wide">
+  <section class="wide" data-tab="attr">
     <h2>Anotações</h2>
     <textarea data-k="notes" rows="8"></textarea>
   </section>
 </main>
+
+<nav class="tabbar" role="tablist" aria-label="Partes da ficha">
+  <button type="button" role="tab" data-go="attr" aria-selected="true">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>Atributos</button>
+  <button type="button" role="tab" data-go="combat" aria-selected="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M12 8v8M9 12h6"/></svg>Combate e Magias</button>
+  <button type="button" role="tab" data-go="bag" aria-selected="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l1 12H5z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M8 13h8"/></svg>Mochila</button>
+</nav>
 
 <script>
 const STORE = 'pf2-ficha-v1';
@@ -759,6 +779,25 @@ io('io-load').onclick = () => {
     io('io-msg').textContent = 'Não consegui ler esse texto. Cole exatamente o que foi exportado.';
   }
 };
+
+// ---------- abas ----------
+const TABS = ['attr', 'combat', 'bag'];
+function showTab(t){
+  if (!TABS.includes(t)) t = 'attr';
+  document.querySelectorAll('main > section').forEach(sec => sec.classList.toggle('tab-off', sec.dataset.tab !== t));
+  document.querySelectorAll('.tabbar [data-go]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.go === t)));
+  closePop();
+  try { localStorage.setItem(STORE + '-aba', t); } catch(e) {}
+}
+document.querySelector('.tabbar').addEventListener('click', e => {
+  const b = e.target.closest('[data-go]');
+  if (!b) return;
+  showTab(b.dataset.go);
+  window.scrollTo(0, 0);
+});
+let startTab = 'attr';
+try { startTab = localStorage.getItem(STORE + '-aba') || 'attr'; } catch(e) {}
+showTab(startTab);
 
 fillInputs(); compute();
 </script>
