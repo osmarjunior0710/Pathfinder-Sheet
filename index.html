@@ -71,7 +71,7 @@ select.prof[data-r="0"]{color:var(--muted)}
 .note{font-size:11px;color:var(--muted);margin:6px 0 0}
 .strike{border:1px solid var(--line);border-radius:8px;padding:8px;display:grid;gap:6px;margin-bottom:8px}
 .strike .top{display:grid;grid-template-columns:minmax(0,1fr) 4rem 4.2rem 3rem auto;gap:6px;align-items:end}
-.strike .dmg{display:grid;grid-template-columns:4.5rem auto 3rem 4.5rem minmax(0,1fr);gap:6px;align-items:end}
+.strike .dmg{display:grid;grid-template-columns:4.5rem 6.5rem 3rem 4.5rem minmax(0,1fr);gap:6px;align-items:end}
 .strike .res{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;background:var(--out);border-radius:6px;padding:5px 8px}
 .strike .res b{font-size:15px}
 .chk{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted);white-space:nowrap;padding-bottom:5px}
@@ -380,7 +380,7 @@ ATTRS.forEach(a => DEFAULTS['attr.'+a] = 10);
 let state = load() || blank();
 
 function blank(){ return { f:{}, strikes:[newStrike('Punho')] }; }
-function newStrike(name=''){ return {name, attr:'FOR', prof:1, item:0, dice:name==='Punho'?'1d4':'1d6', addAttr:true, extra:0, type:name==='Punho'?'C':'', traits:name==='Punho'?'ágil, finesse, não letal, desarmado':'', agile:name==='Punho'}; }
+function newStrike(name=''){ return {name, attr:'FOR', prof:1, item:0, dice:name==='Punho'?'1d4':'1d6', dmgAttr:'FOR', extra:0, type:name==='Punho'?'C':'', traits:name==='Punho'?'ágil, finesse, não letal, desarmado':'', agile:name==='Punho'}; }
 function load(){ try{ const s = JSON.parse(localStorage.getItem(STORE)); return s && s.f ? s : null; }catch(e){ return null; } }
 function save(){ try{ localStorage.setItem(STORE, JSON.stringify(state)); }catch(e){} }
 
@@ -464,7 +464,16 @@ document.getElementById('slots').innerHTML = Array.from({length:10},(_,i)=>i+1).
 document.querySelectorAll('select.attrsel').forEach(s => s.innerHTML = ATTRS.map(a=>`<option>${a}</option>`).join(''));
 document.querySelectorAll('select.prof').forEach(s => { if (!s.options.length) s.innerHTML = PROF.map((p,i)=>`<option value="${i}" title="${p[1]}">${p[0]} (${p[1]})</option>`).join(''); });
 
+// atributo somado no dano: "" = nenhum, "FOR/2" = metade da Força (arma propulsiva)
+const DMG_ATTRS = [['','Nenhum'],['FOR','FOR'],['FOR/2','½ FOR (propulsiva)'],['DES','DES'],['CON','CON'],['INT','INT'],['SAB','SAB'],['CAR','CAR']];
+function dmgAttrBonus(a){
+  if (!a) return 0;
+  if (a === 'FOR/2'){ const m = mod('FOR'); return m > 0 ? Math.floor(m / 2) : m; }
+  return mod(a);
+}
 function renderStrikes(){
+  // fichas antigas tinham só a caixinha "+FOR"
+  state.strikes.forEach(s => { if (s.dmgAttr === undefined) s.dmgAttr = s.addAttr === false ? '' : 'FOR'; delete s.addAttr; });
   const box = document.getElementById('strikes');
   box.innerHTML = state.strikes.map((s,i) => `
     <div class="strike">
@@ -477,7 +486,7 @@ function renderStrikes(){
       </div>
       <div class="dmg">
         <label class="f">Dano<input data-s="${i}.dice" placeholder="1d8"></label>
-        <label class="chk"><input type="checkbox" data-s="${i}.addAttr"> +FOR</label>
+        <label class="f">Atrib. no dano<select data-s="${i}.dmgAttr">${DMG_ATTRS.map(([val,txt]) => `<option value="${val}">${txt}</option>`).join('')}</select></label>
         <label class="f">Extra<input type="number" data-s="${i}.extra"></label>
         <label class="f">Tipo<input data-s="${i}.type" placeholder="C/P/E"></label>
         <label class="f">Traços<input data-s="${i}.traits"></label>
@@ -615,13 +624,14 @@ function compute(){
     setInfo('s:'+i+'.atk', nm + ': ataque',
       [[attrLabel(s.attr), sg(m)], [profLabel(r), sg(p)], ['Bônus de item', sg(it)]], sg(atk),
       `2º ataque no turno: ${sg(atk-step)} (−${step}). 3º em diante: ${sg(atk-2*step)} (−${2*step}).` + (s.agile ? ' Arma ágil.' : ''));
-    const fm = s.addAttr ? mod('FOR') : 0, de = parseInt(s.extra,10) || 0, bonus = fm + de;
+    const da = s.dmgAttr || '', fm = dmgAttrBonus(da), de = parseInt(s.extra,10) || 0, bonus = fm + de;
     const dtxt = (s.dice || '—') + (bonus ? (bonus > 0 ? '+' : '') + bonus : '') + (s.type ? ' ' + s.type : '');
     setText(document.querySelector(`[data-sout="${i}.dmg"]`), dtxt);
     const dp = [['Dados da arma', s.dice || '—']];
-    if (s.addAttr) dp.push([attrLabel('FOR'), sg(fm)]);
+    if (da === 'FOR/2') dp.push([`Metade da Força (${sg(mod('FOR'))}, propulsiva)`, sg(fm)]);
+    else if (da) dp.push([attrLabel(da), sg(fm)]);
     dp.push(['Dano extra', sg(de)]);
-    setInfo('s:'+i+'.dmg', nm + ': dano', dp, dtxt, s.addAttr ? '' : 'A Força não está somando no dano (marque "+FOR" para somar).');
+    setInfo('s:'+i+'.dmg', nm + ': dano', dp, dtxt, da ? '' : 'Nenhum atributo está somando no dano.');
   });
 
   let bn = 0, bl = 0;
