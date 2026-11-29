@@ -8,17 +8,17 @@
 <style>
 :root{
   --bg:#e8eaee; --card:#fbfbfc; --ink:#1f2330; --muted:#6a7080; --line:#cfd3dc;
-  --accent:#7d1f33; --accent-ink:#fff; --field:#fff; --out:#efe3e6; --focus:#b5475e; --bad:#b3261e;
+  --accent:#7d1f33; --accent-ink:#fff; --field:#fff; --out:#efe3e6; --focus:#b5475e; --bad:#b3261e; --prep-bg:#f4e9ec; --prep-line:#c98a98;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     --bg:#15171c; --card:#1e2128; --ink:#e6e8ee; --muted:#9aa0ae; --line:#353a45;
-    --accent:#e27a8d; --accent-ink:#15171c; --field:#191c22; --out:#3a2730; --focus:#e27a8d; --bad:#ff8a80; color-scheme:dark;
+    --accent:#e27a8d; --accent-ink:#15171c; --field:#191c22; --out:#3a2730; --focus:#e27a8d; --bad:#ff8a80; --prep-bg:#2b2f39; --prep-line:#8a5563; color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
   --bg:#15171c; --card:#1e2128; --ink:#e6e8ee; --muted:#9aa0ae; --line:#353a45;
-  --accent:#e27a8d; --accent-ink:#15171c; --field:#191c22; --out:#3a2730; --focus:#e27a8d; --bad:#ff8a80; color-scheme:dark;
+  --accent:#e27a8d; --accent-ink:#15171c; --field:#191c22; --out:#3a2730; --focus:#e27a8d; --bad:#ff8a80; --prep-bg:#2b2f39; --prep-line:#8a5563; color-scheme:dark;
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -69,6 +69,9 @@ output{display:block;white-space:nowrap;text-align:center;font-weight:700;backgr
 select.prof{font-weight:600}
 select.prof[data-r="0"]{color:var(--muted)}
 .note{font-size:11px;color:var(--muted);margin:6px 0 0}
+.spell.on{background:var(--prep-bg);border-color:var(--prep-line)}
+.spell-sep{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:6px 0 8px}
+.spell-sep::after{content:"";flex:1;border-top:1px solid var(--line)}
 .spell .r1{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:end}
 .spell .r3{align-items:end}
 .spell .prep{font-size:13px;color:var(--ink);padding-bottom:7px}
@@ -550,8 +553,8 @@ function renderSpells(){
   state.spells = state.spells.map(migrateSpell);
   const opt = list => list.map(o => `<option>${o}</option>`).join('');
   const box = document.getElementById('spells');
-  box.innerHTML = state.spells.map((sp,i) => `
-    <div class="strike spell">
+  const card = (sp,i) => `
+    <div class="strike spell${sp.prep ? ' on' : ''}">
       <div class="r1">
         <label class="f">Título<input data-p="${i}.name" placeholder="Nome da magia"></label>
         <button class="del" data-pdel="${i}" title="Apagar magia">✕</button>
@@ -571,7 +574,13 @@ function renderSpells(){
         <label class="chk" title="Somático"><input type="checkbox" data-p="${i}.s"> S</label>
         <label class="chk" title="Verbal"><input type="checkbox" data-p="${i}.v"> V</label>
       </div>
-    </div>`).join('');
+    </div>`;
+  // preparadas em cima, inativas embaixo, com uma linha separando (os índices continuam os da lista salva)
+  const idx = state.spells.map((sp,i) => i);
+  const on = idx.filter(i => state.spells[i].prep), off = idx.filter(i => !state.spells[i].prep);
+  box.innerHTML =
+    (on.length ? `<div class="spell-sep">Preparadas · ${on.length}</div>` + on.map(i => card(state.spells[i], i)).join('') : '') +
+    (off.length ? `<div class="spell-sep">Inativas · ${off.length}</div>` + off.map(i => card(state.spells[i], i)).join('') : '');
   box.querySelectorAll('[data-p]').forEach(el => {
     const [i,k] = el.dataset.p.split('.');
     const val = state.spells[i][k];
@@ -803,6 +812,11 @@ function onChange(e){
   } else if (el.dataset.p){
     const [i,k] = el.dataset.p.split('.');
     state.spells[i][k] = el.type === 'checkbox' ? el.checked : el.value;
+    if (k === 'prep' && e.type === 'change'){
+      save(); renderSpells();
+      document.querySelector(`[data-p="${i}.prep"]`)?.focus();
+      return;
+    }
   } else return;
   if (el.classList.contains('prof')) { el.dataset.r = el.value; shortProf(el); }
   if (/^lore\d+\.name$/.test(el.dataset.k || '')) renderLores();
@@ -824,7 +838,7 @@ document.getElementById('spells').addEventListener('click', e => {
 document.getElementById('add-spell').onclick = () => {
   if (!Array.isArray(state.spells)) state.spells = [];
   state.spells.push(newSpell()); save(); renderSpells(); compute();
-  const last = document.querySelector('#spells .spell:last-child [data-p$=".name"]');
+  const last = document.querySelector(`[data-p="${state.spells.length - 1}.name"]`);
   if (last) last.focus();
 };
 document.getElementById('add-strike').onclick = () => { state.strikes.push(newStrike()); save(); renderStrikes(); compute(); };
