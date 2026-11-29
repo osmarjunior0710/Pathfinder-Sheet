@@ -69,6 +69,9 @@ output{display:block;white-space:nowrap;text-align:center;font-weight:700;backgr
 select.prof{font-weight:600}
 select.prof[data-r="0"]{color:var(--muted)}
 .note{font-size:11px;color:var(--muted);margin:6px 0 0}
+.spell .r1{display:grid;grid-template-columns:minmax(0,1fr) 5.5rem auto;gap:6px;align-items:end}
+.spell .r4{display:grid;grid-template-columns:5.5rem auto minmax(0,1fr);gap:6px;align-items:end}
+.spell textarea{min-height:60px}
 .strike{border:1px solid var(--line);border-radius:8px;padding:8px;display:grid;gap:6px;margin-bottom:8px}
 .strike .top{display:grid;grid-template-columns:minmax(0,1fr) 4rem 4.2rem 3rem auto;gap:6px;align-items:end}
 .strike .dmg{display:grid;grid-template-columns:4.5rem 6.5rem 3rem 4.5rem minmax(0,1fr);gap:6px;align-items:end}
@@ -124,7 +127,7 @@ input.invalid{border-color:var(--bad);color:var(--bad)}
 .stepper button:disabled{opacity:.35;cursor:default}
 .stepper output{font-size:18px;display:flex;align-items:center;justify-content:center}
 .tab-off{display:none}
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
   background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.08);
   padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
 .tabbar button{border:0;border-radius:0;background:transparent;color:var(--muted);font-weight:600;
@@ -254,9 +257,19 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
   </section>
 
   <section data-tab="combat">
-    <h2>Classe e Magia</h2>
+    <h2>Classe</h2>
     <div class="rows" id="classdc"></div>
-    <h3>Conjuração</h3>
+  </section>
+
+  <section class="wide" data-tab="combat">
+    <h2>Ataques</h2>
+    <div id="strikes"></div>
+    <button id="add-strike" class="no-print">+ Adicionar ataque</button>
+    <p class="note">Ataque = mod. do atributo + proficiência + item. Mostra os 3 ataques com a penalidade de ataques múltiplos (−5/−10, ou −4/−8 se ágil).</p>
+  </section>
+
+  <section data-tab="magic">
+    <h2>Conjuração</h2>
     <div class="grid g4">
       <label class="f">Tradição<input data-k="spell.trad" placeholder="Arcana…"></label>
       <label class="f">Atributo<select data-k="spell.attr" class="attrsel"></select></label>
@@ -285,14 +298,15 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
         </div>
       </div>
     </div>
-    <label class="f" style="margin-top:8px">Magias conhecidas / preparadas<textarea data-k="spells" rows="6" placeholder="Truques: …&#10;1º: …"></textarea></label>
   </section>
 
-  <section class="wide" data-tab="combat">
-    <h2>Ataques</h2>
-    <div id="strikes"></div>
-    <button id="add-strike" class="no-print">+ Adicionar ataque</button>
-    <p class="note">Ataque = mod. do atributo + proficiência + item. Mostra os 3 ataques com a penalidade de ataques múltiplos (−5/−10, ou −4/−8 se ágil).</p>
+  <section class="wide" data-tab="magic">
+    <h2>Magias</h2>
+    <div id="spells"></div>
+    <p class="note" id="spells-empty">Nenhuma magia ainda. Use o botão abaixo para criar o primeiro card.</p>
+    <button id="add-spell" class="no-print">+ Adicionar magia</button>
+    <p class="note">O teste e a CD usam o ataque mágico e a CD de magia da Conjuração.</p>
+    <label class="f" style="margin-top:12px">Anotações de magia<textarea data-k="spells" rows="4"></textarea></label>
   </section>
 
   <section data-tab="attr">
@@ -339,7 +353,9 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
   <button type="button" role="tab" data-go="attr" aria-selected="true">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>Atributos</button>
   <button type="button" role="tab" data-go="combat" aria-selected="false">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M12 8v8M9 12h6"/></svg>Combate e Magias</button>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M12 8v8M9 12h6"/></svg>Combate</button>
+  <button type="button" role="tab" data-go="magic" aria-selected="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg>Magias</button>
   <button type="button" role="tab" data-go="bag" aria-selected="false">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l1 12H5z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M8 13h8"/></svg>Mochila</button>
 </nav>
@@ -379,7 +395,11 @@ ATTRS.forEach(a => DEFAULTS['attr.'+a] = 10);
 
 let state = load() || blank();
 
-function blank(){ return { f:{}, strikes:[newStrike('Punho')] }; }
+function blank(){ return { f:{}, strikes:[newStrike('Punho')], spells:[] }; }
+function newSpell(){ return {name:'', level:'1', actions:'◆◆', def:'', range:'', area:'', duration:'', dice:'', addMod:false, traits:'', heightened:'', desc:''}; }
+const SPELL_LEVELS = [['0','Truque'], ...Array.from({length:10}, (_,i) => [String(i+1), (i+1)+'º'])];
+const SPELL_ACTIONS = ['◆','◆◆','◆◆◆','◆ a ◆◆◆','⟳ Reação','◇ Livre','1 minuto','10 minutos','1 hora','Outro'];
+const SPELL_DEF = [['','Nenhuma'],['atk','Ataque (CA)'],['fort','Fortitude'],['ref','Reflexos'],['will','Vontade']];
 function newStrike(name=''){ return {name, attr:'FOR', prof:1, item:0, dice:name==='Punho'?'1d4':'1d6', dmgAttr:'FOR', extra:0, type:name==='Punho'?'C':'', traits:name==='Punho'?'ágil, finesse, não letal, desarmado':'', agile:name==='Punho'}; }
 function load(){ try{ const s = JSON.parse(localStorage.getItem(STORE)); return s && s.f ? s : null; }catch(e){ return null; } }
 function save(){ try{ localStorage.setItem(STORE, JSON.stringify(state)); }catch(e){} }
@@ -505,6 +525,47 @@ function renderStrikes(){
   });
 }
 
+function renderSpells(){
+  if (!Array.isArray(state.spells)) state.spells = [];
+  const opt = (list) => list.map(o => Array.isArray(o) ? `<option value="${o[0]}">${o[1]}</option>` : `<option>${o}</option>`).join('');
+  const box = document.getElementById('spells');
+  box.innerHTML = state.spells.map((sp,i) => `
+    <div class="strike spell">
+      <div class="r1">
+        <label class="f">Magia<input data-p="${i}.name" placeholder="Nome da magia"></label>
+        <label class="f">Nível<select data-p="${i}.level">${opt(SPELL_LEVELS)}</select></label>
+        <button class="del" data-pdel="${i}" title="Apagar magia">✕</button>
+      </div>
+      <div class="grid g3">
+        <label class="f">Ações<select data-p="${i}.actions">${opt(SPELL_ACTIONS)}</select></label>
+        <label class="f">Defesa<select data-p="${i}.def">${opt(SPELL_DEF)}</select></label>
+        <label class="f">Alcance<input data-p="${i}.range" placeholder="9 m"></label>
+      </div>
+      <div class="grid g2">
+        <label class="f">Área / Alvos<input data-p="${i}.area"></label>
+        <label class="f">Duração<input data-p="${i}.duration"></label>
+      </div>
+      <div class="r4">
+        <label class="f">Dano<input data-p="${i}.dice" placeholder="2d4"></label>
+        <label class="chk"><input type="checkbox" data-p="${i}.addMod"> + atrib. conjuração</label>
+        <label class="f">Traços<input data-p="${i}.traits"></label>
+      </div>
+      <div class="res">
+        <span>Teste <b data-pout="${i}.def"></b></span>
+        <span>Dano <b data-pout="${i}.dmg"></b></span>
+      </div>
+      <label class="f">Elevada<input data-p="${i}.heightened" placeholder="+1: o dano aumenta em 1d4"></label>
+      <label class="f">Descrição<textarea data-p="${i}.desc" rows="3"></textarea></label>
+    </div>`).join('');
+  box.querySelectorAll('[data-p]').forEach(el => {
+    const [i,k] = el.dataset.p.split('.');
+    const val = state.spells[i][k];
+    if (el.type === 'checkbox') el.checked = !!val; else el.value = val ?? '';
+    if (el.tagName === 'SELECT' && el.selectedIndex < 0) el.selectedIndex = 0;
+  });
+  document.getElementById('spells-empty').hidden = state.spells.length > 0;
+}
+
 function fillEl(el){
   const val = v(el.dataset.k);
   if (el.type === 'checkbox') el.checked = !!val; else el.value = val;
@@ -517,6 +578,7 @@ function fillInputs(){
   renderLores(); renderGear();
   document.querySelectorAll('[data-k]').forEach(fillEl);
   renderStrikes();
+  renderSpells();
   renderFocus();
 }
 
@@ -615,6 +677,29 @@ function compute(){
   out('spell.atk', sg(sm)); setInfo('spell.atk', 'Ataque mágico', sparts, sg(sm));
   out('spell.dc', 10 + sm); setInfo('spell.dc', 'CD de magia', [['Base', '10'], ...sparts], String(10 + sm));
 
+  (state.spells || []).forEach((sp,i) => {
+    const defEl = document.querySelector(`[data-pout="${i}.def"]`);
+    if (!defEl) return;
+    const nm = sp.name || 'Magia';
+    const defName = (SPELL_DEF.find(d => d[0] === sp.def) || SPELL_DEF[0])[1];
+    if (sp.def === 'atk'){
+      setText(defEl, 'ataque ' + sg(sm));
+      setInfo('p:'+i+'.def', nm + ': ataque mágico', sparts, sg(sm), 'Contra a CA do alvo.');
+    } else if (sp.def){
+      setText(defEl, `CD ${10 + sm} ${defName}`);
+      setInfo('p:'+i+'.def', nm + ': CD', [['Base', '10'], ...sparts], String(10 + sm), `O alvo faz um teste de ${defName}.`);
+    } else {
+      setText(defEl, '—');
+      setInfo('p:'+i+'.def', nm, [], '—', 'Sem ataque nem teste. Escolha uma Defesa no card.');
+    }
+    const bonus = sp.addMod ? smod : 0;
+    const dtxt = sp.dice ? sp.dice + (bonus ? (bonus > 0 ? '+' : '') + bonus : '') : '—';
+    setText(document.querySelector(`[data-pout="${i}.dmg"]`), dtxt);
+    const dp = [['Dados', sp.dice || '—']];
+    if (sp.addMod) dp.push([attrLabel(sa) + ' (conjuração)', sg(smod)]);
+    setInfo('p:'+i+'.dmg', nm + ': dano', dp, dtxt, sp.addMod ? '' : 'O atributo de conjuração não está somando no dano.');
+  });
+
   state.strikes.forEach((s,i) => {
     const atkEl = document.querySelector(`[data-sout="${i}.atk"]`);
     if (!atkEl) return;
@@ -655,9 +740,9 @@ function compute(){
 
 // coloca o botão "i" logo depois do número, dentro do mesmo campo
 function decorate(){
-  document.querySelectorAll('[data-out],[data-sout]').forEach(el => {
+  document.querySelectorAll('[data-out],[data-sout],[data-pout]').forEach(el => {
     if (el.querySelector('.info')) return;
-    const key = el.dataset.out ?? ('s:' + el.dataset.sout);
+    const key = el.dataset.out ?? (el.dataset.sout !== undefined ? 's:' + el.dataset.sout : 'p:' + el.dataset.pout);
     const v = document.createElement('span');
     v.className = 'v'; v.textContent = el.textContent;
     const b = document.createElement('button');
@@ -722,6 +807,9 @@ function onChange(e){
   } else if (el.dataset.s){
     const [i,k] = el.dataset.s.split('.');
     state.strikes[i][k] = el.type === 'checkbox' ? el.checked : el.value;
+  } else if (el.dataset.p){
+    const [i,k] = el.dataset.p.split('.');
+    state.spells[i][k] = el.type === 'checkbox' ? el.checked : el.value;
   } else return;
   if (el.classList.contains('prof')) { el.dataset.r = el.value; shortProf(el); }
   if (/^lore\d+\.name$/.test(el.dataset.k || '')) renderLores();
@@ -734,6 +822,18 @@ document.getElementById('strikes').addEventListener('click', e => {
   if (!armed(e.target, 'Remover?')) return;
   state.strikes.splice(+i, 1); save(); renderStrikes(); compute();
 });
+document.getElementById('spells').addEventListener('click', e => {
+  const i = e.target.dataset.pdel;
+  if (i === undefined) return;
+  if (!armed(e.target, 'Apagar?')) return;
+  state.spells.splice(+i, 1); save(); renderSpells(); compute();
+});
+document.getElementById('add-spell').onclick = () => {
+  if (!Array.isArray(state.spells)) state.spells = [];
+  state.spells.push(newSpell()); save(); renderSpells(); compute();
+  const last = document.querySelector('#spells .spell:last-child [data-p$=".name"]');
+  if (last) last.focus();
+};
 document.getElementById('add-strike').onclick = () => { state.strikes.push(newStrike()); save(); renderStrikes(); compute(); };
 // pede um segundo clique em vez de confirm()
 function armed(btn, label){
@@ -804,7 +904,7 @@ document.addEventListener('focusout', e => { if (e.target.matches?.('select.prof
 document.querySelectorAll('select.prof').forEach(shortProf);
 
 // ---------- abas ----------
-const TABS = ['attr', 'combat', 'bag'];
+const TABS = ['attr', 'combat', 'magic', 'bag'];
 function showTab(t){
   if (!TABS.includes(t)) t = 'attr';
   document.querySelectorAll('main > section').forEach(sec => sec.classList.toggle('tab-off', sec.dataset.tab !== t));
