@@ -105,7 +105,7 @@ output{display:block;white-space:nowrap;text-align:center;font-weight:700;backgr
 .prow.spd input{text-align:center}
 .prow .profshow{justify-content:center;padding-right:calc(var(--pad) * 3)}
 .pills{display:flex;flex-wrap:wrap;gap:var(--pad)}
-.pill{display:inline-flex;align-items:center;gap:var(--pad);background:var(--field);border:1px solid var(--line);border-radius:999px;padding:0 0 0 calc(var(--pad) * 2);font-size:13px;line-height:26px}
+.pill{display:inline-flex;align-items:center;gap:var(--pad);color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:999px;padding:0 0 0 calc(var(--pad) * 2);font-size:13px;line-height:26px}
 .pill button{width:26px;height:26px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:16px;line-height:1}
 .pill button:hover{color:var(--bad)}
 .lang-other{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--pad);margin-top:var(--pad)}
@@ -331,7 +331,15 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
       <label class="f">Força<input type="number" data-k="armor.str" placeholder="—" title="Força mínima da armadura"></label>
       <label class="f">Vol<input data-k="armor.bulk" placeholder="—"></label>
       <label class="f">Grupo<input data-k="armor.group" placeholder="—"></label>
-      <label class="f" style="grid-column:span 2"><span>Traços de Armadura <button type="button" class="info" data-info="armor.traits" aria-label="O que significam os traços" aria-expanded="false" hidden>i</button></span><input data-k="armor.traits" placeholder="Flexível, Barulhenta…"></label>
+    </div>
+    <div class="f" style="margin-top:var(--pad)">
+      <span>Traços de Armadura <button type="button" class="info" data-info="armor.traits" aria-label="O que significam os traços" aria-expanded="false" hidden>i</button></span>
+      <div class="pills" id="atraits" aria-label="Traços da armadura"></div>
+      <select id="atrait-add" aria-label="Adicionar traço de armadura"></select>
+      <div class="lang-other" id="atrait-other" hidden>
+        <input id="atrait-other-name" placeholder="Nome do traço" aria-label="Nome do traço">
+        <button type="button" id="atrait-other-ok" class="primary">Adicionar</button>
+      </div>
     </div>
     <div class="grid g2" style="margin-top:var(--pad)">
       <label class="f">Proficiência<select class="prof" data-k="ac.prof"></select></label>
@@ -620,7 +628,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
 
 <script>
 // versão desta cópia da ficha; tools/versao.py troca este valor antes de cada commit
-const APP_VERSION = '2026-12-12 14:54:01';
+const APP_VERSION = '2026-12-12 15:10:24';
 const STORE = 'pf2-ficha-v1';
 const ATTRS = ['FOR','DES','CON','INT','SAB','CAR'];
 const ATTR_NAMES = {FOR:'Força',DES:'Destreza',CON:'Constituição',INT:'Inteligência',SAB:'Sabedoria',CAR:'Carisma'};
@@ -1011,6 +1019,7 @@ function fillAlignment(){
 function fillInputs(){
   fillAlignment();
   renderLangs();
+  renderTraits();
   // o antigo campo "Deslocamento" era texto livre: se era só um número ("7,5 m"), vira o valor de Ancestralidade
   if (state.f['speed.base'] === undefined && state.f.speed){
     const m = /^\s*(\d+(?:[.,]\d+)?)\s*m?\s*$/i.exec(String(state.f.speed));
@@ -1345,6 +1354,45 @@ function addOtherLang(){
 }
 document.getElementById('lang-other-ok').onclick = addOtherLang;
 document.getElementById('lang-other-name').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); addOtherLang(); } });
+
+// ---------- traços de armadura como pills (o texto fica em armor.traits, separado por vírgula) ----------
+const getTraits = () => String(v('armor.traits')).split(',').map(t => t.trim()).filter(Boolean);
+function setTraits(list){ state.f['armor.traits'] = list.join(', '); save(); renderTraits(); compute(); }
+function renderTraits(){
+  const list = getTraits(), has = name => list.some(t => plain(t) === plain(name));
+  document.getElementById('atraits').replaceChildren(...list.map(name => {
+    const pill = document.createElement('span');
+    pill.className = 'pill';
+    const def = ARMOR_TRAITS[plain(name)];
+    if (def) pill.title = def.text;
+    pill.append(def ? def.name : name);
+    const x = document.createElement('button');
+    x.type = 'button'; x.textContent = '×'; x.dataset.trait = name; x.setAttribute('aria-label', 'Remover ' + name);
+    pill.append(x);
+    return pill;
+  }));
+  const sel = document.getElementById('atrait-add');
+  sel.innerHTML = '<option value="">+ Adicionar traço</option><option value="__outro">✎ Escrever outro traço…</option>'
+    + Object.values(ARMOR_TRAITS).map(t => `<option value="${t.name}"${has(t.name) ? ' disabled' : ''}>${t.name}</option>`).join('');
+  sel.value = '';
+}
+document.getElementById('atraits').addEventListener('click', e => {
+  const b = e.target.closest('[data-trait]');
+  if (b) setTraits(getTraits().filter(t => t !== b.dataset.trait));
+});
+document.getElementById('atrait-add').addEventListener('change', e => {
+  const val = e.target.value;
+  e.target.value = '';
+  if (val === '__outro'){ document.getElementById('atrait-other').hidden = false; document.getElementById('atrait-other-name').focus(); return; }
+  if (val && !getTraits().some(t => plain(t) === plain(val))) setTraits([...getTraits(), val]);
+});
+function addOtherTrait(){
+  const inp = document.getElementById('atrait-other-name'), name = inp.value.trim().replace(/,/g, ' ');
+  if (name && !getTraits().some(t => plain(t) === plain(name))) setTraits([...getTraits(), name]);
+  inp.value = ''; document.getElementById('atrait-other').hidden = true;
+}
+document.getElementById('atrait-other-ok').onclick = addOtherTrait;
+document.getElementById('atrait-other-name').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); addOtherTrait(); } });
 
 // coloca o botão "i" logo depois do número, dentro do mesmo campo
 function decorate(){
