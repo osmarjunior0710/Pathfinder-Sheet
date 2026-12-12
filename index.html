@@ -154,6 +154,10 @@ textarea.notes{min-height:0}
 .strike .dmg{display:grid;grid-template-columns:4.5rem 6.5rem 3rem 4.5rem minmax(0,1fr);gap:var(--pad);align-items:end}
 .strike .res{display:flex;flex-wrap:wrap;gap:var(--pad);font-size:13px;background:var(--out);border-radius:6px;padding:var(--pad)}
 .strike .res b{font-size:15px}
+.strike .wpn{margin:0;font-size:11px;color:var(--muted)}
+.strike .wpn .from{color:var(--accent)}
+.strike.linked input[readonly]{background:transparent;border-color:transparent;font-weight:700;padding-left:0}
+.strike output{display:flex;align-items:center;justify-content:center}
 .chk{display:flex;align-items:center;gap:var(--pad);font-size:11px;color:var(--muted);white-space:nowrap;padding-bottom:var(--pad)}
 .del{padding:var(--pad);color:var(--muted)}
 @media (max-width:520px){
@@ -390,6 +394,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
     <!-- mesma ordem e nomes da Tabela 6-5 (Escudos) do Livro Básico -->
     <label class="f">Escudo<input data-k="shield.name" list="shield-list" placeholder="Escudo de madeira…"></label>
     <datalist id="shield-list"></datalist>
+    <datalist id="weapon-list"></datalist>
     <div class="grid g3" style="margin-top:var(--pad);align-items:end">
       <label class="f">Bônus CA<input type="number" data-k="shield.bonus"></label>
       <label class="f">Penalidade em Velocidade<input data-k="shield.speed" placeholder="—"></label>
@@ -700,7 +705,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
 
 <script>
 // versão desta cópia da ficha; tools/versao.py troca este valor antes de cada commit
-const APP_VERSION = '2026-12-12 17:29:09';
+const APP_VERSION = '2026-12-12 17:39:15';
 const STORE = 'pf2-ficha-v1';
 const ATTRS = ['FOR','DES','CON','INT','SAB','CAR'];
 const ATTR_NAMES = {FOR:'Força',DES:'Destreza',CON:'Constituição',INT:'Inteligência',SAB:'Sabedoria',CAR:'Carisma'};
@@ -833,7 +838,7 @@ const renderGear = () => grow('gear', growCount('gear', ['name', 'bulk'], 1), ge
 function gearRow(i){
   const d = document.createElement('div');
   d.className = 'gear-row';
-  d.innerHTML = `<input data-k="gear${i}.name" placeholder="Item" aria-label="Item ${i}">
+  d.innerHTML = `<input data-k="gear${i}.name" placeholder="Item" aria-label="Item ${i}" list="weapon-list">
     <input class="w" data-k="gear${i}.bulk" placeholder="—" aria-label="Peso do item ${i}" autocapitalize="characters" autocomplete="off">`;
   d.querySelectorAll('[data-k]').forEach(fillEl);
   return d;
@@ -934,19 +939,142 @@ function dmgAttrBonus(a){
   if (a === 'FOR/2'){ const m = mod('FOR'); return m > 0 ? Math.floor(m / 2) : m; }
   return mod(a);
 }
+// ---------- armas das Tabelas 6-6, 6-7 e 6-8 do Livro Básico ----------
+// nome|categoria (d desarmado, s simples, m marcial, a avançada)|dano|tipo|distância|recarga|volume|mãos|grupo|traços
+const WEAPON_ROWS = `Punho|d|1d4|Cn||||1|Pugilato|Acuidade, ágil, desarmado, não-letal
+Adaga|s|1d4|Pf|||L|1|Faca|Acuidade, ágil, arremesso 3 m, versátil Ct
+Cajado|s|1d4|Cn|||1|1|Clava|Duas mãos d8
+Clava|s|1d6|Cn|||1|1|Clava|Arremesso 3 m
+Foice|s|1d4|Ct|||L|1|Faca|Acuidade, ágil, derrubar
+Lança|s|1d6|Pf|||1|1|Lança|Arremesso 6 m
+Lança longa|s|1d8|Pf|||2|2|Lança|Alcance
+Maça|s|1d6|Cn|||1|1|Clava|Empurrar
+Maça leve|s|1d4|Cn|||L|1|Clava|Acuidade, ágil, empurrar
+Maça-estrela|s|1d6|Cn|||1|1|Clava|Versátil Pf
+Manopla|s|1d4|Cn|||L|1|Pugilato|Ágil, mão livre
+Manopla com cravos|s|1d4|Pf|||L|1|Pugilato|Ágil, mão livre
+Adaga de clã|s|1d4|Pf|||L|1|Faca|Ágil, anão, aparar, versátil Cn
+Katar|s|1d4|Pf|||L|1|Faca|Ágil, monge, mortal d6
+Adaga de aparar|m|1d4|Pf|||L|1|Faca|Acuidade, ágil, aparar, desarmar, versátil Ct
+Alabarda|m|1d10|Pf|||2|2|Haste|Alcance, versátil Ct
+Bô|m|1d8|Cn|||2|2|Clava|Alcance, aparar, derrubar, monge
+Bossa de escudo|m|1d6|Cn|||—|1|Escudo|Anexada ao escudo
+Chicote|m|1d4|Ct|||1|1|Mangual|Acuidade, alcance, derrubar, desarmar, não-letal
+Cimitarra|m|1d6|Ct|||1|1|Espada|Amplitude, energética
+Clava pesada|m|1d10|Cn|||2|2|Clava|Empurrar, oscilante
+Cravos de escudo|m|1d6|Pf|||—|1|Escudo|Anexada ao escudo
+Espada bastarda|m|1d8|Ct|||1|1|Espada|Duas mãos d12
+Espada curta|m|1d6|Pf|||L|1|Espada|Acuidade, ágil, versátil Ct
+Espada larga|m|1d12|Ct|||2|2|Espada|Versátil Pf
+Espada longa|m|1d8|Ct|||1|1|Espada|Versátil Pf
+Faca-estrela|m|1d4|Pf|||L|1|Faca|Acuidade, ágil, arremesso 6 m, mortal d6, versátil Ct
+Falcione|m|1d10|Ct|||2|2|Espada|Amplitude, energética
+Glaive|m|1d8|Ct|||2|2|Haste|Alcance, energética, mortal d8
+Guisarme|m|2d10|Ct|||2|2|Haste|Alcance, derrubar
+Lança de cavalaria|m|1d8|Pf|||2|2|Lança|Alcance, justa d6, mortal d8
+Machadinha|m|1d6|Ct|||L|1|Machado|Ágil, amplitude, arremesso 3 m
+Machado de batalha|m|1d8|Ct|||1|1|Machado|Amplitude
+Machado longo|m|1d12|Ct|||2|2|Machado|Amplitude
+Malho|m|1d12|Cn|||2|2|Martelo|Empurrar
+Mangual|m|1d6|Cn|||1|1|Mangual|Amplitude, derrubar, desarmar
+Mangual de guerra|m|1d10|Cn|||2|2|Mangual|Amplitude, derrubar, desarmar
+Martelo de guerra|m|1d8|Cn|||1|1|Martelo|Empurrar
+Martelo leve|m|1d6|Cn|||L|1|Martelo|Ágil, arremesso 6 m
+Pancada com escudo|m|1d4|Cn|||—|1|Escudo|
+Picareta|m|1d6|Pf|||1|1|Picareta|Fatal d10
+Picareta leve|m|1d4|Pf|||L|1|Picareta|Ágil, fatal d8
+Picareta pesada|m|1d10|Pf|||2|2|Picareta|Fatal d12
+Porrete|m|1d6|Cn|||L|1|Clava|Ágil, não-letal
+Ranseur|m|2d10|Pf|||2|2|Haste|Alcance, desarmar
+Rapieira|m|1d6|Pf|||1|1|Espada|Acuidade, desarmar, mortal d8
+Segadeira|m|2d10|Ct|||2|2|Haste|Derrubar, mortal d10
+Tridente|m|1d8|Pf|||1|1|Lança|Arremesso 6 m
+Adaga de soco órquica|m|1d6|Pf|||L|1|Faca|Ágil, desarmar, orc
+Corrente com cravos|m|1d8|Ct|||1|2|Mangual|Acuidade, derrubar, desarmar
+Cortação|m|1d6|Ct|||L|1|Faca|Acuidade, ágil, apunhaladora, goblin
+Espada templária|m|1d8|Ct|||1|1|Espada|Derrubar, monge
+Fatia-cavalo|m|1d8|Ct|||2|2|Haste|Alcance, derrubar, goblin, versátil Pf
+Garfo dos filhotes|m|1d4|Pf|||L|1|Lança|Acuidade, ágil, arremesso 6 m, apunhaladora, halfling, mortal d6
+Kama|m|1d6|Ct|||L|1|Faca|Ágil, derrubar, monge
+Katana|m|1d6|Ct|||1|1|Espada|Duas mãos d10, mortal d8, versátil Pf
+Kukri|m|1d6|Ct|||L|1|Faca|Acuidade, ágil, derrubar
+Lâmina curva élfica|m|1d8|Pf|||2|2|Espada|Acuidade, elfo, energética
+Martelo gnômico com gancho|m|1d6|Cn|||2|1|Martelo|Derrubar, duas mãos d10, gnomo, versátil Pf
+Nunchaku|m|1d6|Cn|||L|1|Clava|Acuidade, desarmar, monge, oscilante
+Sai|m|1d4|Pf|||L|1|Faca|Acuidade, ágil, desarmar, monge, versátil Cn
+Maça-chicote gnômica|a|1d8|Cn|||2|1|Mangual|Alcance, gnomo
+Machado de guerra anânico|a|1d8|Ct|||2|1|Machado|Amplitude, anão, duas mãos d12
+Quebra-pescoço órquico|a|1d8|Ct|||1|1|Machado|Amplitude, energética, orc
+Sabre serrilhado|a|1d6|Ct|||L|1|Espada|Acuidade, ágil, gêmea
+Azagaia|s|1d6|Pf|9 m||L|1|Dardo|Arremesso
+Besta|s|1d8|Pf|36 m|1|1|2|Arco|
+Besta de mão|s|1d6|Pf|18 m|1|L|1|Arco|
+Besta pesada|s|1d10|Pf|36 m|2|2|2|Arco|
+Dardo|s|1d4|Pf|6 m|—|L|1|Dardo|Ágil, arremesso
+Funda|s|1d6|Cn|15 m|1|L|1|Funda|Propulsiva
+Zarabatana|s|1|Pf|6 m|1|L|1|Dardo|Ágil, não-letal
+Arco curto|m|1d6|Pf|18 m|0|1|1+|Arco|Mortal d10
+Arco curto composto|m|1d6|Pf|18 m|0|1|1+|Arco|Mortal d10, propulsiva
+Arco longo|m|1d8|Pf|30 m|0|2|1+|Arco|Mortal d10, saraivada 9 m
+Arco longo composto|m|1d8|Pf|30 m|0|2|1+|Arco|Mortal d10, propulsiva, saraivada 9 m
+Cajado-funda halfling|m|1d10|Cn|24 m|1|1|2|Funda|Halfling, propulsiva
+Shuriken|m|1d4|Pf|6 m|0|—|1|Dardo|Ágil, arremesso, monge`;
+const WEAPON_CAT = {d:['unarmed','Ataque desarmado'], s:['simple','Arma simples'], m:['martial','Arma marcial'], a:['advanced','Arma avançada']};
+const normW = t => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[-–]/g, ' ').replace(/\s+/g, ' ').trim();
+const WEAPONS = WEAPON_ROWS.split('\n').map(l => {
+  const [name, cat, dice, type, range, reload, bulk, hands, group, traits] = l.split('|');
+  return {name, cat, dice, type, range, reload, bulk, hands, group, traits, key: normW(name)};
+}).sort((a, b) => b.key.length - a.key.length);   // o nome mais longo ganha (Clava pesada antes de Clava)
+// "5x Azagaia", "Azagaia x5", "3 Adagas", "Espada longa +1" → arma da tabela (ou null)
+function itemName(raw){
+  return String(raw || '').replace(/^\s*\d+\s*[x×]?\s+|^\s*\d+\s*[x×]/i, '').replace(/\s*[x×]\s*\d+\s*$/i, '').replace(/\s*\(\s*\d+\s*\)\s*$/, '').trim();
+}
+function weaponOf(raw){
+  const t = ' ' + normW(itemName(raw)) + ' ';
+  return WEAPONS.find(w => new RegExp('[^a-z0-9]' + w.key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + 's?[^a-z0-9]').test(t)) || null;
+}
+const hasTrait = (w, t) => normW(w.traits).split(',').some(x => x.trim().startsWith(t));
+function weaponStrike(w){
+  const ranged = !!w.range, thrown = hasTrait(w, 'arremesso'), finesse = hasTrait(w, 'acuidade');
+  return {attr: ranged || (finesse && mod('DES') > mod('FOR')) ? 'DES' : 'FOR', dice: w.dice, type: w.type, traits: w.traits,
+    dmgAttr: !ranged || thrown ? 'FOR' : hasTrait(w, 'propulsiva') ? 'FOR/2' : '', agile: hasTrait(w, 'agil')};
+}
+// cada arma da mochila vira um card de ataque (uma só vez, mesmo com 5 azagaias)
+document.getElementById('weapon-list').innerHTML = WEAPONS.map(w => w.name).sort((a, b) => a.localeCompare(b, 'pt')).map(n => `<option value="${n}">`).join('');
+function syncGearStrikes(){
+  const before = JSON.stringify(state.strikes), seen = new Set(), want = new Map();
+  for (let i = 1; i <= growCount('gear', ['name', 'bulk'], 1); i++){
+    const raw = state.f[`gear${i}.name`], w = weaponOf(raw);
+    if (!w) continue;
+    const key = normW(itemName(raw)).replace(/s$/, '');
+    if (seen.has(key)) continue;
+    seen.add(key); want.set(i, {w, name: itemName(raw)});
+  }
+  state.strikes = state.strikes.filter(s => s.gear === undefined || want.has(s.gear));
+  want.forEach(({w, name}, i) => {
+    let s = state.strikes.find(x => x.gear === i);
+    if (!s){ s = {...newStrike(), gear: i, item: '', extra: ''}; state.strikes.push(s); }
+    if (s.weapon !== w.name){ Object.assign(s, weaponStrike(w)); s.weapon = w.name; }
+    s.name = name;
+  });
+  if (JSON.stringify(state.strikes) !== before){ save(); renderStrikes(); }
+}
 function renderStrikes(){
   // fichas antigas tinham só a caixinha "+FOR"
   state.strikes.forEach(s => { if (s.dmgAttr === undefined) s.dmgAttr = s.addAttr === false ? '' : 'FOR'; delete s.addAttr; });
   const box = document.getElementById('strikes');
-  box.innerHTML = state.strikes.map((s,i) => `
-    <div class="strike">
+  box.innerHTML = state.strikes.map((s,i) => { const w = s.gear !== undefined && WEAPONS.find(x => x.name === s.weapon); return `
+    <div class="strike${w ? ' linked' : ''}">
       <div class="top">
-        <label class="f">Arma / ataque<input data-s="${i}.name" placeholder="Espada longa"></label>
+        <label class="f">Arma / ataque<input data-s="${i}.name" placeholder="Espada longa"${w ? ' readonly title="Vem da Mochila: mude o nome lá"' : ''}></label>
         <label class="f">Atributo<select data-s="${i}.attr"><option>FOR</option><option>DES</option>${ATTRS.slice(2).map(a=>`<option>${a}</option>`).join('')}</select></label>
-        <label class="f">Prof.<select class="prof" data-s="${i}.prof">${PROF.map((p,j)=>`<option value="${j}" title="${p[1]}">${p[0]} (${p[1]})</option>`).join('')}</select></label>
+        ${w ? `<label class="f">Prof.<output data-sout="${i}.prof"></output></label>`
+          : `<label class="f">Prof.<select class="prof" data-s="${i}.prof">${PROF.map((p,j)=>`<option value="${j}" title="${p[1]}">${p[0]} (${p[1]})</option>`).join('')}</select></label>`}
         <label class="f">Item<input type="number" data-s="${i}.item"></label>
-        <button class="del" data-del="${i}" title="Remover">✕</button>
+        ${w ? '<span class="del" aria-hidden="true"></span>' : `<button class="del" data-del="${i}" title="Remover">✕</button>`}
       </div>
+      ${w ? `<p class="wpn">${[WEAPON_CAT[w.cat][1], w.group, w.range && 'Distância ' + w.range, w.reload && 'Recarga ' + w.reload,
+        'Mãos ' + w.hands, 'Volume ' + w.bulk].filter(Boolean).join(' · ')} · <span class="from">da Mochila</span></p>` : ''}
       <div class="dmg">
         <label class="f">Dano<input data-s="${i}.dice" placeholder="1d8"></label>
         <label class="f">Atrib. no dano<select data-s="${i}.dmgAttr">${DMG_ATTRS.map(([val,txt]) => `<option value="${val}">${txt}</option>`).join('')}</select></label>
@@ -959,7 +1087,8 @@ function renderStrikes(){
         <span>Ataque <b data-sout="${i}.atk"></b></span>
         <span>Dano <b data-sout="${i}.dmg"></b></span>
       </div>
-    </div>`).join('');
+    </div>`; }).join('');
+  decorate();
   box.querySelectorAll('[data-s]').forEach(el => {
     const [i,k] = el.dataset.s.split('.');
     const val = state.strikes[i][k];
@@ -1108,6 +1237,7 @@ function fillInputs(){
   renderLores(); renderGear(); renderCpGear();
   document.querySelectorAll('[data-k]').forEach(fillEl);
   renderStrikes();
+  syncGearStrikes();
   renderSpells();
   renderFocus();
 }
@@ -1277,7 +1407,14 @@ function compute(){
   state.strikes.forEach((s,i) => {
     const atkEl = document.querySelector(`[data-sout="${i}.atk"]`);
     if (!atkEl) return;
-    const m = mod(s.attr), r = parseInt(s.prof,10) || 0, p = prof(r), it = parseInt(s.item,10) || 0;
+    const w = s.gear !== undefined && WEAPONS.find(x => x.name === s.weapon);
+    const r = w ? (parseInt(v('wprof.' + WEAPON_CAT[w.cat][0]), 10) || 0) : (parseInt(s.prof,10) || 0);
+    if (w){
+      setText(document.querySelector(`[data-sout="${i}.prof"]`), PROF[r][0]);
+      setInfo(`s:${i}.prof`, (s.name || w.name) + ': proficiência', [[WEAPON_CAT[w.cat][1], PROF[r][1]]], null,
+        'Vem do grupo Proficiências (Ataque), pela categoria da arma na tabela do Livro Básico. Se você tem uma proficiência própria para esta arma, ela está anotada em "Outras".');
+    }
+    const m = mod(s.attr), p = prof(r), it = parseInt(s.item,10) || 0;
     const atk = m + p + it, step = s.agile ? 4 : 5, nm = s.name || 'Ataque';
     setText(atkEl, [atk, atk-step, atk-2*step].map(sg).join(' / '));
     setInfo('s:'+i+'.atk', nm + ': ataque',
@@ -1645,7 +1782,7 @@ function onChange(e){
   } else return;
   if (el.classList.contains('prof')) { el.dataset.r = el.value; syncProf(el); }
   if (/^lore\d+\.name$/.test(el.dataset.k || '')) renderLores();
-  if (/^gear\d+\.(name|bulk)$/.test(el.dataset.k || '')) renderGear();
+  if (/^gear\d+\.(name|bulk)$/.test(el.dataset.k || '')){ renderGear(); syncGearStrikes(); }
   if (/^cpgear\d+\.(name|bulk)$/.test(el.dataset.k || '')) renderCpGear();
   save(); compute();
 }
