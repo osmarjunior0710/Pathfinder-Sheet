@@ -184,7 +184,6 @@ body.fav-mode section[data-tab="pet"] h2 > span:first-child::after{content:" · 
 #update{width:min(26rem, calc(100vw - 4 * var(--pad)))}
 #update span{flex:1}
 #update[hidden]{display:none}
-#update-x{padding:0 var(--pad);border-color:transparent;background:transparent;color:var(--muted);font-size:16px}
 /* janela do Exportar quando a ficha roda dentro de um artefato (lá não dá para baixar arquivo) */
 #io{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;
   padding:max(var(--pad),env(safe-area-inset-top,0px)) max(var(--pad),env(safe-area-inset-right,0px)) max(var(--pad),env(safe-area-inset-bottom,0px)) max(var(--pad),env(safe-area-inset-left,0px))}
@@ -258,7 +257,6 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
 <div id="update" role="status" aria-live="polite" hidden>
   <span>Tem uma versão nova da ficha.</span>
   <button type="button" id="update-go" class="primary">Atualizar</button>
-  <button type="button" id="update-x" aria-label="Fechar aviso">×</button>
 </div>
 <div id="io" hidden>
   <div class="box" role="dialog" aria-labelledby="io-title">
@@ -622,7 +620,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
 
 <script>
 // versão desta cópia da ficha; tools/versao.py troca este valor antes de cada commit
-const APP_VERSION = '2026-12-12 13:59:38';
+const APP_VERSION = '2026-12-12 14:00:23';
 const STORE = 'pf2-ficha-v1';
 const ATTRS = ['FOR','DES','CON','INT','SAB','CAR'];
 const ATTR_NAMES = {FOR:'Força',DES:'Destreza',CON:'Constituição',INT:'Inteligência',SAB:'Sabedoria',CAR:'Carisma'};
@@ -1656,7 +1654,8 @@ showTab(startTab);
 requestAnimationFrame(growNotes);
 
 // ---------- aviso de versão nova ----------
-// a página web consulta o próprio index.html no servidor e compara APP_VERSION; no artefato fica desligado
+// a página web consulta o próprio index.html no servidor e compara APP_VERSION; no artefato fica desligado.
+// o aviso não tem como fechar: fica até a pessoa tocar em Atualizar
 let updateTo = null;
 async function checkForUpdate(){
   if (IN_FRAME || !/^https?:$/.test(location.protocol) || updateTo) return;
@@ -1664,8 +1663,7 @@ async function checkForUpdate(){
     const res = await fetch(location.pathname + '?checar=' + Date.now(), { cache: 'no-store' });
     if (!res.ok) return;
     const m = /const APP_VERSION = '([^']+)'/.exec(await res.text());
-    let dismissed = null; try { dismissed = sessionStorage.getItem(STORE + '-aviso-fechado'); } catch(e) {}
-    if (m && m[1] !== APP_VERSION && m[1] !== dismissed){
+    if (m && m[1] !== APP_VERSION){
       updateTo = m[1];
       document.getElementById('update').hidden = false;
     }
@@ -1674,10 +1672,6 @@ async function checkForUpdate(){
 document.getElementById('update-go').onclick = () => {
   save();
   location.replace(location.pathname + '?v=' + encodeURIComponent(updateTo || Date.now()));
-};
-document.getElementById('update-x').onclick = () => {
-  document.getElementById('update').hidden = true;
-  try { sessionStorage.setItem(STORE + '-aviso-fechado', updateTo); } catch(e) {}
 };
 setTimeout(checkForUpdate, 3000);
 setInterval(checkForUpdate, 10 * 60 * 1000);
