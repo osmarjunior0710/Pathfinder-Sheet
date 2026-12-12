@@ -192,6 +192,7 @@ body.fav-mode section[data-tab="pet"] h2 > span:first-child::after{content:" · 
 #pop tr.zero{color:var(--muted)}
 #pop tr.zero td+td{font-weight:400}
 #pop tr.total td{border-top:1px solid var(--line);padding-top:var(--pad);font-weight:700}
+#pop p.def{color:var(--ink);font-size:12px}
 #pop p{margin:var(--pad) 0 0;font-size:11px;color:var(--muted)}
 .stepper{display:grid;grid-template-columns:2.4rem minmax(0,1fr) 2.4rem;gap:var(--pad);align-items:stretch}
 .stepper button{font-size:18px;line-height:1;padding:var(--pad) 0;font-weight:700}
@@ -313,7 +314,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
       <label class="f">Força<input type="number" data-k="armor.str" placeholder="—" title="Força mínima da armadura"></label>
       <label class="f">Vol<input data-k="armor.bulk" placeholder="—"></label>
       <label class="f">Grupo<input data-k="armor.group" placeholder="—"></label>
-      <label class="f" style="grid-column:span 2">Traços de Armadura<input data-k="armor.traits" placeholder="—"></label>
+      <label class="f" style="grid-column:span 2"><span>Traços de Armadura <button type="button" class="info" data-info="armor.traits" aria-label="O que significam os traços" aria-expanded="false" hidden>i</button></span><input data-k="armor.traits" placeholder="Flexível, Barulhenta…"></label>
     </div>
     <div class="grid g2" style="margin-top:var(--pad)">
       <label class="f">Proficiência<select class="prof" data-k="ac.prof"></select></label>
@@ -1009,7 +1010,7 @@ document.addEventListener('click', e => {
 // ---------- cálculos ----------
 // INFO guarda, para cada campo calculado, as parcelas mostradas no popup do "i"
 const INFO = {};
-const setInfo = (k, title, parts, total, note='') => INFO[k] = {title, parts, total, note};
+const setInfo = (k, title, parts, total, note='', defs=null) => INFO[k] = {title, parts, total, note, defs};
 // o valor fica num <span class="v"> para não apagar o botão "i" que vem logo depois dele
 const setText = (el, val) => (el.querySelector('.v') || el).textContent = val;
 function out(k, val){ document.querySelectorAll(`[data-out="${k}"]`).forEach(el => setText(el, val)); }
@@ -1061,14 +1062,25 @@ function compute(){
     'Só vale depois de usar a ação Erguer Escudo.');
 
   SAVES.forEach(([k,name,a]) => { const c = check(k, a); out(k, sg(c.total)); setInfo(k, name, c.parts, sg(c.total)); });
+  // traços de armadura: explicação no "i" do campo; Baluarte aparece no "i" de Reflexos
+  const traits = armorTraits();
+  const tBtn = document.querySelector('[data-info="armor.traits"]');
+  tBtn.hidden = traits.length === 0;
+  setInfo('armor.traits', 'Traços de armadura', [], null, '', traits.map(t => [ARMOR_TRAITS[t].name, ARMOR_TRAITS[t].text]));
+  if (traits.includes('baluarte')){
+    const refTot = check('ref', 'DES').total, bulwark = refTot - mod('DES') + 3;
+    INFO.ref.note = `Baluarte: contra efeitos de dano (como bola de fogo), o teste de Reflexos é ${sg(bulwark)}, porque usa +3 no lugar do modificador de DES.`;
+  }
   // penalidade em teste: não vale se o valor de FOR alcança a Força da armadura (Livro Básico, Tabela 6-4)
-  const strReq = n('armor.str'), meetsStr = strReq > 0 && n('attr.FOR') >= strReq;
+  const strReq = n('armor.str'), meetsStr = strReq > 0 && n('attr.FOR') >= strReq, flexible = traits.includes('flexivel');
   const pen = meetsStr ? 0 : Math.min(0, n('armor.check'));
   const penNote = meetsStr && n('armor.check') < 0 ? `Sem penalidade da armadura: FOR ${n('attr.FOR')} alcança a Força ${strReq} da armadura.`
     : !pen ? 'Esta perícia sofre a penalidade em teste da armadura, se houver.' : '';
   SKILLS.forEach(([k,name,a,en,armor]) => {
-    const c = check(k, a, armor ? pen : 0); out(k, sg(c.total));
-    setInfo(k, `${name} (${en})`, c.parts, sg(c.total), armor ? penNote : '');
+    const flexSkip = flexible && (k === 'acrobacia' || k === 'atletismo');
+    const c = check(k, a, armor && !flexSkip ? pen : 0); out(k, sg(c.total));
+    const note = flexSkip && pen ? 'Armadura flexível: sem penalidade em teste em Acrobacia e Atletismo.' : armor ? penNote : '';
+    setInfo(k, `${name} (${en})`, c.parts, sg(c.total), note);
   });
   for (let i = 1; i <= document.getElementById('lores').children.length; i++) {
     const c = check('lore'+i, v('lore'+i+'.attr')); out('lore'+i, sg(c.total));
@@ -1197,6 +1209,18 @@ function filterSkills(boxId, key){
   });
 }
 
+// traços de armadura do Livro Básico (o campo é texto livre; reconhece o nome com ou sem acento)
+const ARMOR_TRAITS = {
+  baluarte: {name:'Baluarte', text:'A armadura cobre você tão bem que protege contra alguns efeitos de dano. Em jogadas de Reflexos para evitar um efeito de dano, como uma bola de fogo, some +3 de modificador no lugar do seu modificador de Destreza.'},
+  barulhenta: {name:'Barulhenta', text:'A armadura é barulhenta e tende a alertar os outros sobre a sua presença quando você usa a atividade de exploração Evitar ser Percebido.'},
+  confortavel: {name:'Confortável', text:'A armadura é confortável o bastante para você descansar normalmente enquanto a veste.'},
+  flexivel: {name:'Flexível', text:'A armadura é flexível o bastante para não atrapalhar a maioria das ações. Você não aplica a penalidade em teste dela em Acrobacia e Atletismo.'},
+};
+function armorTraits(){
+  const t = String(v('armor.traits')).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  return Object.keys(ARMOR_TRAITS).filter(k => t.includes(k));
+}
+
 // coloca o botão "i" logo depois do número, dentro do mesmo campo
 function decorate(){
   document.querySelectorAll('[data-out],[data-sout],[data-pout]').forEach(el => {
@@ -1233,6 +1257,11 @@ function renderPop(){
   }
   pop.append(t);
   if (d.note){ const p = document.createElement('p'); p.textContent = d.note; pop.append(p); }
+  (d.defs || []).forEach(([term, text]) => {
+    const p = document.createElement('p'); p.className = 'def';
+    const b = document.createElement('b'); b.textContent = term + ': ';
+    p.append(b, text); pop.append(p);
+  });
 }
 function placePop(){
   const r = popBtn.getBoundingClientRect(), vw = document.documentElement.clientWidth;
