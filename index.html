@@ -180,6 +180,7 @@ textarea.notes{min-height:0}
 .gear-head span:last-child{text-align:center}
 .gear-row .w{text-align:center;text-transform:uppercase}
 #gear-auto:not(:empty){margin-bottom:var(--pad)}
+.worn-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--pad);align-items:end}
 .gear-row.auto input{background:var(--out);border-color:transparent;color:var(--ink)}
 input.invalid{border-color:var(--bad);color:var(--bad)}
 .bulk.over .hv b{outline:2px solid var(--bad);color:var(--bad)}
@@ -370,7 +371,10 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
   <section data-tab="combat">
     <h2 class="h-val"><span>Defesa</span><span class="hv">CA <b data-out="ac"></b></span></h2>
     <!-- mesma ordem e nomes da Tabela 6-4 (Armaduras) do Livro Básico -->
-    <label class="f">Armadura<input data-k="armor.name" list="armor-list" placeholder="Armadura acolchoada…"></label>
+    <div class="worn-row">
+      <label class="f">Armadura<input data-k="armor.name" list="armor-list" placeholder="Armadura acolchoada…"></label>
+      <label class="chk" title="Desmarcado: a armadura só está sendo carregada. Não dá CA nem penalidades e pesa 1 a mais."><input type="checkbox" data-k="armor.worn"> Vestindo</label>
+    </div>
     <datalist id="armor-list"></datalist>
     <div class="grid g3" style="margin-top:var(--pad);align-items:end">
       <label class="f">Bônus CA<input type="number" data-k="ac.item"></label>
@@ -715,7 +719,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
 
 <script>
 // versão desta cópia da ficha; tools/versao.py troca este valor antes de cada commit
-const APP_VERSION = '2026-12-12 21:04:37';
+const APP_VERSION = '2026-12-12 21:08:06';
 const STORE = 'pf2-ficha-v1';
 const ATTRS = ['FOR','DES','CON','INT','SAB','CAR'];
 const ATTR_NAMES = {FOR:'Força',DES:'Destreza',CON:'Constituição',INT:'Inteligência',SAB:'Sabedoria',CAR:'Carisma'};
@@ -742,7 +746,7 @@ const SKILLS = [
 ];
 const SAVES = [['fort','Fortitude','CON'],['ref','Reflexos','DES'],['will','Vontade','SAB'],['perc','Percepção','SAB']];
 const DEFAULTS = {
-  level:1, hero:1, 'hp.anc':8, 'hp.cls':8, 'hp.extra':0, 'ac.prof':1,
+  level:1, hero:1, 'armor.worn':true, 'hp.anc':8, 'hp.cls':8, 'hp.extra':0, 'ac.prof':1,
   'fort.prof':1, 'ref.prof':1, 'will.prof':1, 'perc.prof':1,
   'cdc.attr':'FOR', 'cdc.prof':1, 'spell.attr':'INT', 'spell.prof':0,
   
@@ -1351,6 +1355,17 @@ function fillInputs(){
   renderLangs();
   renderTraits();
   // o antigo campo "Deslocamento" era texto livre: se era só um número ("7,5 m"), vira o valor de Ancestralidade
+  // conserta fichas que escolheram estas duas armaduras quando a lista tinha uma coluna a mais
+  if (/^armadura acolchoada$/i.test(String(state.f['armor.name'] || '').trim()) && state.f['armor.bulk'] === '10'){
+    Object.assign(state.f, {'armor.str': '10', 'armor.bulk': 'L', 'armor.group': ''});
+    if (!String(state.f['armor.traits'] || '').trim()) state.f['armor.traits'] = 'Confortável';
+    save();
+  }
+  if (/^roupa de explorador$/i.test(String(state.f['armor.name'] || '').trim()) && state.f['armor.group'] === 'L'){
+    Object.assign(state.f, {'armor.bulk': 'L', 'armor.group': ''});
+    if (!String(state.f['armor.traits'] || '').trim()) state.f['armor.traits'] = 'Confortável';
+    save();
+  }
   // o antigo PV do escudo era texto "atual/máx"
   if (state.f['shield.hp.max'] === undefined && state.f['shield.hp']){
     const m = /^\s*(\d+)\s*(?:\/\s*(\d+))?\s*$/.exec(String(state.f['shield.hp']));
@@ -1451,16 +1466,19 @@ function compute(){
     `${hpC + hpT}/${hpMax + hpT}`, hpT > 0 ? 'Com PV temporário, os dois números somam o temporário (em azul). Dano sai primeiro do temporário.'
     : 'Cura acima do máximo vira PV temporário. Dano sai primeiro do temporário e depois do PV atual.');
 
-  const capRaw = v('ac.cap'), dm = mod('DES'), cap = capRaw === '' ? null : (parseInt(capRaw,10) || 0);
+  // armadura só carregada (não vestida): sem bônus, limite, penalidades nem traços; usa a proficiência sem armadura
+  const worn = v('armor.worn') !== false;
+  const capRaw = worn ? v('ac.cap') : '', dm = mod('DES'), cap = capRaw === '' ? null : (parseInt(capRaw,10) || 0);
   const dex = cap === null ? dm : Math.min(dm, cap);
-  const acR = parseInt(v('ac.prof'),10) || 0, acProf = prof(acR), aci = n('ac.item'), acm = n('ac.misc');
+  const acR = parseInt(v(worn ? 'ac.prof' : 'aprof.unarmored'),10) || 0, acProf = prof(acR), aci = worn ? n('ac.item') : 0, acm = n('ac.misc');
   const ac = 10 + dex + acProf + aci + acm;
   out('ac', ac);
   setInfo('ac', 'Classe de Armadura', [
     ['Base', '10'],
     [cap !== null && dm > cap ? `Destreza (${sg(dm)}, limitada a ${sg(cap)})` : attrLabel('DES'), sg(dex)],
     [profLabel(acR).replace('Proficiência', 'Proficiência em armadura'), sg(acProf)],
-    ['Bônus CA da armadura', sg(aci)], ['Outros bônus', sg(acm)]], String(ac));
+    ['Bônus CA da armadura', sg(aci)], ['Outros bônus', sg(acm)]], String(ac),
+    worn ? '' : 'A armadura não está vestida (caixinha Vestindo): a CA usa a proficiência sem armadura e ignora o bônus, o limite de Destreza e as penalidades dela.');
   // escudo: LQ (limiar de quebra) é metade do PV máximo; PV atual vazio conta como cheio; quebrado não dá bônus
   const shMax = Math.max(0, n('shield.hp.max')), shBT = Math.floor(shMax / 2);
   const shCur = v('shield.hp.cur') === '' ? shMax : Math.max(0, n('shield.hp.cur'));
@@ -1490,7 +1508,7 @@ function compute(){
   }
   // penalidade em teste: não vale se o valor de FOR alcança a Força da armadura (Livro Básico, Tabela 6-4)
   const strReq = n('armor.str'), meetsStr = strReq > 0 && n('attr.FOR') >= strReq, flexible = traits.includes('flexivel');
-  const pen = meetsStr ? 0 : Math.min(0, n('armor.check'));
+  const pen = meetsStr || !worn ? 0 : Math.min(0, n('armor.check'));
   const penNote = meetsStr && n('armor.check') < 0 ? `Sem penalidade da armadura: FOR ${n('attr.FOR')} alcança a Força ${strReq} da armadura.`
     : !pen ? 'Esta perícia sofre a penalidade em teste da armadura, se houver.' : '';
   SKILLS.forEach(([k,name,a,en,armor]) => {
@@ -1502,7 +1520,7 @@ function compute(){
 
   // deslocamento: ancestralidade + penalidade da armadura (−1,5 m se FOR alcança a Força) + outros; mínimo 1,5 m.
   // a penalidade vale para todos os movimentos, menos o Montado (que é o deslocamento da montaria)
-  const rawSp = metros(v('armor.speed')), armSp0 = rawSp ? -Math.abs(rawSp) : 0;
+  const rawSp = worn ? metros(v('armor.speed')) : 0, armSp0 = rawSp ? -Math.abs(rawSp) : 0;
   const armSp1 = meetsStr ? Math.min(0, armSp0 + 1.5) : armSp0;
   // escudo de corpo: −1,5 m sempre (a Força não tira essa penalidade)
   const rawShSp = metros(v('shield.speed')), shSp = rawShSp ? -Math.abs(rawShSp) : 0;
@@ -1617,7 +1635,7 @@ function compute(){
     .filter(([k]) => String(v(k + '.name')).trim() || String(v(k + '.bulk')).trim())
     .filter(([k]) => !gearNames.has(normW(v(k + '.name'))));
   const ga = document.getElementById('gear-auto');
-  const sig = JSON.stringify(autoRows.map(([k]) => [v(k + '.name'), v(k + '.bulk')]));
+  const sig = JSON.stringify([v('armor.worn'), ...autoRows.map(([k]) => [v(k + '.name'), v(k + '.bulk')])]);
   if (ga.dataset.sig !== sig){
     ga.dataset.sig = sig; ga.style.display = autoRows.length ? '' : 'none';
     ga.replaceChildren(...autoRows.map(([k, label, group]) => {
@@ -1626,7 +1644,11 @@ function compute(){
       d.title = `Vem do grupo ${group} (aba Combate). Mude lá.`;
       d.innerHTML = '<input class="q" readonly value="1"><input readonly><input class="w" readonly>';
       d.children[1].value = (String(v(k + '.name')).trim() || label) + ` (${label.toLowerCase()})`;
-      d.children[2].value = String(v(k + '.bulk')).trim() || '—';
+      const raw = String(v(k + '.bulk')).trim();
+      // armadura carregada (não vestida) pesa 1 a mais; a de volume L passa a pesar 1
+      const carried = k === 'armor' && v('armor.worn') === false;
+      d.children[2].value = !carried || !raw ? (raw || '—') : /^l$/i.test(raw) ? '1' : /^\d+$/.test(raw) ? String(+raw + 1) : raw;
+      if (carried) d.children[1].value += ' — carregada';
       return d;
     }));
   }
@@ -1736,6 +1758,7 @@ const ARMOR_TRAITS = {
   flexivel: {name:'Flexível', text:'A armadura é flexível o bastante para não atrapalhar a maioria das ações. Você não aplica a penalidade em teste dela em Acrobatismo e Atletismo.'},
 };
 function armorTraits(){
+  if (v('armor.worn') === false) return [];
   const t = String(v('armor.traits')).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   return Object.keys(ARMOR_TRAITS).filter(k => t.includes(k));
 }
@@ -1837,8 +1860,8 @@ document.querySelector('[data-k="shield.name"]').addEventListener('change', e =>
 
 // ---------- armaduras das Tabelas 6-3 e 6-4: escolher o nome na lista preenche os campos ----------
 // nome|categoria (u sem armadura, l leve, m média, h pesada)|bônus CA|limite DES|pen. teste|pen. velocidade|força|vol|grupo|traços
-const ARMORS = `Roupa de explorador|u|0|5|||||L||Confortável
-Armadura acolchoada|l|1|3||||10|L||Confortável
+const ARMORS = `Roupa de explorador|u|0|5||||L||Confortável
+Armadura acolchoada|l|1|3|||10|L||Confortável
 Couro|l|1|4|-1||10|1||
 Couro batido|l|2|3|-1||12|1||
 Camisão de malha|l|2|3|-1||12|1||Barulhenta, Flexível
