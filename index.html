@@ -394,7 +394,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
       <label class="f">Proficiência<select class="prof" data-k="ac.prof"></select></label>
       <label class="f">Outros bônus<input type="number" data-k="ac.misc"></label>
     </div>
-    <p class="note">A Penalidade em Teste entra sozinha em Acrobacia, Atletismo, Furtividade e Ladroagem. Ela não vale se o seu valor de FOR alcança a Força da armadura.</p>
+    <p class="note">A Penalidade em Teste entra sozinha em Acrobatismo, Atletismo, Furtividade e Ladroagem. Ela não vale se o seu valor de FOR alcança a Força da armadura.</p>
   </section>
 
   <section data-tab="combat">
@@ -715,19 +715,18 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
 
 <script>
 // versão desta cópia da ficha; tools/versao.py troca este valor antes de cada commit
-const APP_VERSION = '2026-12-12 20:27:38';
+const APP_VERSION = '2026-12-12 21:04:37';
 const STORE = 'pf2-ficha-v1';
 const ATTRS = ['FOR','DES','CON','INT','SAB','CAR'];
 const ATTR_NAMES = {FOR:'Força',DES:'Destreza',CON:'Constituição',INT:'Inteligência',SAB:'Sabedoria',CAR:'Carisma'};
 const PROF = [['—','Destreinado'],['T','Treinado'],['E','Especialista'],['M','Mestre'],['L','Lendário']];
 // [chave, nome, atributo, nome em inglês, sofre penalidade de armadura]
 const SKILLS = [
-  ['acrobacia','Acrobacia','DES','Acrobatics',1],
+  ['acrobacia','Acrobatismo','DES','Acrobatics',1],
   ['arcanismo','Arcanismo','INT','Arcana'],
   ['atletismo','Atletismo','FOR','Athletics',1],
-  ['atuacao','Atuação','CAR','Performance'],
   ['diplomacia','Diplomacia','CAR','Diplomacy'],
-  ['enganacao','Enganação','CAR','Deception'],
+  ['enganacao','Dissimulação','CAR','Deception'],
   ['furtividade','Furtividade','DES','Stealth',1],
   ['intimidacao','Intimidação','CAR','Intimidation'],
   ['ladroagem','Ladroagem','DES','Thievery',1],
@@ -735,9 +734,11 @@ const SKILLS = [
   ['medicina','Medicina','SAB','Medicine'],
   ['natureza','Natureza','SAB','Nature'],
   ['ocultismo','Ocultismo','INT','Occultism'],
+  ['atuacao','Performance','CAR','Performance'],
   ['religiao','Religião','SAB','Religion'],
-  ['sobrevivencia','Sobrevivência','SAB','Survival'],
+  // aqui entram as linhas de Saber (#lores), como na ficha do Livro Básico
   ['sociedade','Sociedade','INT','Society'],
+  ['sobrevivencia','Sobrevivência','SAB','Survival'],
 ];
 const SAVES = [['fort','Fortitude','CON'],['ref','Reflexos','DES'],['will','Vontade','SAB'],['perc','Percepção','SAB']];
 const DEFAULTS = {
@@ -827,8 +828,7 @@ document.getElementById('attrs').addEventListener('click', e => {
 });
 document.getElementById('saves').innerHTML = head('') + SAVES.map(s => row(s[0], s[1], s[2])).join('');
 document.getElementById('skills').innerHTML = head('Perícia') +
-  SKILLS.map(s => row(s[0], s[1], s[2], s[3] + (s[4] ? ' · sofre penalidade de armadura' : ''))).join('') +
-  '<div id="lores" style="display:contents"></div>';
+  SKILLS.map(s => row(s[0], s[1], s[2], s[3] + (s[4] ? ' · sofre penalidade de armadura' : '')) + (s[0] === 'religiao' ? '<div id="lores" style="display:contents"></div>' : '')).join('');
 
 // ---------- listas que crescem sozinhas: sempre sobra uma linha vazia no fim ----------
 // conta até a última linha preenchida (olhando só os campos indicados) e soma 1
@@ -870,7 +870,7 @@ function parseBulk(raw){
 function loreRow(i){
   const d = document.createElement('div');
   d.className = 'row'; d.dataset.lore = i;
-  d.innerHTML = `<span class="lbl"><input data-k="lore${i}.name" placeholder="Conhecimento (…)" aria-label="Conhecimento ${i}"></span>
+  d.innerHTML = `<span class="lbl"><input data-k="lore${i}.name" placeholder="Saber (ex.: Herbalismo)" aria-label="Saber ${i}"></span>
     ${attrSel('lore'+i+'.attr')}${profSel('lore'+i+'.prof')}
     <input type="number" data-k="lore${i}.item" aria-label="Item"><input type="number" data-k="lore${i}.misc" aria-label="Outros">
     <output data-out="lore${i}"></output>`;
@@ -883,8 +883,8 @@ document.getElementById('slots').innerHTML = Array.from({length:10},(_,i)=>i+1).
 // ---------- companheiro (pet) ----------
 const CP_SAVES = [['cp.fort','Fortitude','CON'],['cp.ref','Reflexos','DES'],['cp.will','Vontade','SAB'],['cp.perc','Percepção','SAB']];
 // [chave, nome, atributo, sofre penalidade de armadura]
-const CP_SKILLS = [['acrobacia','Acrobacia','DES',1],['atletismo','Atletismo','FOR',1],['diplomacia','Diplomacia','CAR'],['enganacao','Enganação','CAR'],
-  ['furtividade','Furtividade','DES',1],['intimidacao','Intimidação','CAR'],['ladroagem','Ladroagem','DES',1],['atuacao','Atuação','CAR'],['sobrevivencia','Sobrevivência','SAB']];
+const CP_SKILLS = [['acrobacia','Acrobatismo','DES',1],['atletismo','Atletismo','FOR',1],['diplomacia','Diplomacia','CAR'],['enganacao','Dissimulação','CAR'],
+  ['furtividade','Furtividade','DES',1],['intimidacao','Intimidação','CAR'],['ladroagem','Ladroagem','DES',1],['atuacao','Performance','CAR'],['sobrevivencia','Sobrevivência','SAB']];
 const CP_DMG_TYPES = ['Perfurante','Cortante','Contundente'];
 document.getElementById('cp-attrs').innerHTML = ATTRS.map(a =>
   `<div class="f attr-box">
@@ -1496,7 +1496,7 @@ function compute(){
   SKILLS.forEach(([k,name,a,en,armor]) => {
     const flexSkip = flexible && (k === 'acrobacia' || k === 'atletismo');
     const c = check(k, a, armor && !flexSkip ? pen : 0); out(k, sg(c.total));
-    const note = flexSkip && pen ? 'Armadura flexível: sem penalidade em teste em Acrobacia e Atletismo.' : armor ? penNote : '';
+    const note = flexSkip && pen ? 'Armadura flexível: sem penalidade em teste em Acrobatismo e Atletismo.' : armor ? penNote : '';
     setInfo(k, `${name} (${en})`, c.parts, sg(c.total), note);
   });
 
@@ -1529,7 +1529,7 @@ function compute(){
   });
   for (let i = 1; i <= document.getElementById('lores').children.length; i++) {
     const c = check('lore'+i, v('lore'+i+'.attr')); out('lore'+i, sg(c.total));
-    setInfo('lore'+i, v('lore'+i+'.name') || 'Conhecimento', c.parts, sg(c.total));
+    setInfo('lore'+i, v('lore'+i+'.name') || 'Saber', c.parts, sg(c.total));
   }
   const cdc = check('cdc', v('cdc.attr'));
   out('cdc', 10 + cdc.total);
@@ -1650,14 +1650,14 @@ function compute(){
   computePet(lvl);
   const profHelp = l => PROF.map((pr, i) => [`${pr[0]} ${pr[1]}`, i === 0 ? '+0' : `+${i*2} + nível = ${sg(i*2 + l)}`]);
   setInfo('help.skills', 'Proficiência nas perícias', profHelp(lvl), null,
-    'Total = atributo + proficiência + item + outros. A penalidade de teste da armadura entra em Acrobacia, Atletismo, Furtividade e Ladroagem.');
+    'Total = atributo + proficiência + item + outros. A penalidade de teste da armadura entra em Acrobatismo, Atletismo, Furtividade e Ladroagem.');
   const intM = mod('INT');
   setInfo('help.langs', 'Idiomas', [['Idiomas da ancestralidade', 'veja a ancestralidade'], ['Adicionais pelo modificador de INT', intM > 0 ? '+' + intM : '0']], null,
     'Os idiomas adicionais saem da lista da ancestralidade ou dos disponíveis na região. Se a INT mudar depois, ajuste a quantidade. Druídico é só para druidas.');
   setInfo('help.cpattrs', 'Atributos do Pet', [], null,
     'Aqui vai o modificador direto (+3, +2…), como no bloco de estatísticas do companheiro, e não o valor do atributo (16, 14…).');
   setInfo('help.cpskills', 'Proficiência nas perícias do Pet', profHelp(n('cp.level') || lvl), null,
-    'Total = modificador do Pet + proficiência + item + outros. A penalidade da barda entra em Acrobacia, Atletismo, Furtividade e Ladroagem.');
+    'Total = modificador do Pet + proficiência + item + outros. A penalidade da barda entra em Acrobatismo, Atletismo, Furtividade e Ladroagem.');
   filterSkills('skills', 'ui.onlyTrained');
   filterSkills('cp-skills', 'ui.cpOnlyTrained');
   filterSkills('prof-box', 'ui.profOnlyTrained');
@@ -1733,7 +1733,7 @@ const ARMOR_TRAITS = {
   baluarte: {name:'Baluarte', text:'A armadura cobre você tão bem que protege contra alguns efeitos de dano. Em jogadas de Reflexos para evitar um efeito de dano, como uma bola de fogo, some +3 de modificador no lugar do seu modificador de Destreza.'},
   barulhenta: {name:'Barulhenta', text:'A armadura é barulhenta e tende a alertar os outros sobre a sua presença quando você usa a atividade de exploração Evitar ser Percebido.'},
   confortavel: {name:'Confortável', text:'A armadura é confortável o bastante para você descansar normalmente enquanto a veste.'},
-  flexivel: {name:'Flexível', text:'A armadura é flexível o bastante para não atrapalhar a maioria das ações. Você não aplica a penalidade em teste dela em Acrobacia e Atletismo.'},
+  flexivel: {name:'Flexível', text:'A armadura é flexível o bastante para não atrapalhar a maioria das ações. Você não aplica a penalidade em teste dela em Acrobatismo e Atletismo.'},
 };
 function armorTraits(){
   const t = String(v('armor.traits')).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
