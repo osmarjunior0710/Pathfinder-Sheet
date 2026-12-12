@@ -89,8 +89,17 @@ output{display:block;white-space:nowrap;text-align:center;font-weight:700;backgr
 .row select,.row input{padding:var(--pad) 2px;text-align:center}
 .row select.attrsel{-webkit-appearance:none;appearance:none;padding:var(--pad) 0;text-align:center;text-align-last:center;font-size:12px;cursor:pointer}
 .row .lbl input{text-align:left;padding:var(--pad)}
-select.prof{font-weight:600}
-select.prof[data-r="0"]{color:var(--muted)}
+/* caixa de proficiência: o select fica transparente e a letra aparece por cima */
+.profwrap{position:relative;display:block;min-width:0}
+.profwrap select.prof{color:transparent;-webkit-appearance:none;appearance:none;cursor:pointer}
+.profwrap select.prof option{color:var(--ink);background:var(--field)}
+.profshow{position:absolute;inset:0;display:flex;align-items:center;padding:0 calc(var(--pad) + 1px);pointer-events:none;font-weight:600;color:var(--ink)}
+.profwrap::after{content:"";position:absolute;right:calc(var(--pad) * 1.5);top:50%;width:6px;height:6px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.profwrap[data-r="0"] .profshow{color:var(--muted)}
+.row .profshow{justify-content:center;padding-right:calc(var(--pad) * 3)}
+/* "Só treinadas" ao lado do título */
+.only-tr{display:flex;align-items:center;gap:var(--pad);font-size:11px;font-weight:500;text-transform:none;letter-spacing:0;color:var(--muted);cursor:pointer}
+.only-tr input{width:16px;height:16px;margin:0}
 .note{font-size:11px;color:var(--muted);margin:var(--pad) 0 0}
 .spell.on{background:var(--prep-bg);border-color:var(--prep-line)}
 .spell-sep{display:flex;align-items:center;gap:var(--pad);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:var(--pad) 0}
@@ -312,7 +321,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
   </section>
 
   <section data-tab="attr">
-    <h2>Perícias</h2>
+    <h2 class="h-val"><span>Perícias</span><label class="only-tr"><input type="checkbox" data-k="ui.onlyTrained"> Só treinadas</label></h2>
     <div class="rows" id="skills"></div>
     <p class="note">— destreinado (+0) · T treinado (+2 + nível) · E especialista (+4 + nível) · M mestre (+6 + nível) · L lendário (+8 + nível)</p>
   </section>
@@ -467,7 +476,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
   </section>
 
   <section data-tab="pet">
-    <h2>Perícias</h2>
+    <h2 class="h-val"><span>Perícias</span><label class="only-tr"><input type="checkbox" data-k="ui.cpOnlyTrained"> Só treinadas</label></h2>
     <div class="rows" id="cp-skills"></div>
   </section>
 
@@ -797,7 +806,7 @@ function renderStrikes(){
     const [i,k] = el.dataset.s.split('.');
     const val = state.strikes[i][k];
     if (el.type === 'checkbox') el.checked = !!val; else el.value = val ?? '';
-    if (el.classList.contains('prof')) { el.dataset.r = el.value; shortProf(el); }
+    if (el.classList.contains('prof')) { el.dataset.r = el.value; syncProf(el); }
   });
 }
 
@@ -855,7 +864,7 @@ function fillEl(el){
   const val = v(el.dataset.k);
   if (el.type === 'checkbox') el.checked = !!val; else el.value = val;
   if (el.tagName === 'SELECT' && el.selectedIndex < 0) el.selectedIndex = 0;
-  if (el.classList.contains('prof')) { el.dataset.r = el.value; shortProf(el); }
+  if (el.classList.contains('prof')) { el.dataset.r = el.value; syncProf(el); }
 }
 // ---------- tendência: as 9 da Tabela 1-2 do Livro Básico ----------
 const ALIGNMENTS = [['','—'],['OB','Ordeiro e Bom (OB)'],['ON','Ordeiro e Neutro (ON)'],['OM','Ordeiro e Mau (OM)'],
@@ -1031,6 +1040,8 @@ function compute(){
   document.getElementById('bulk-warn').hidden = !(bcur > bmax);
 
   computePet(lvl);
+  filterSkills('skills', 'ui.onlyTrained');
+  filterSkills('cp-skills', 'ui.cpOnlyTrained');
 
   decorate();
   if (popKey) { if (popBtn && popBtn.isConnected) renderPop(); else closePop(); }
@@ -1086,6 +1097,15 @@ function computePet(lvl){
     dp.push(['Dano extra', sg(ex)]);
     if (other) dp.push(['Outro', other]);
     setInfo(k+'.dmg', nm + ': dano', dp, dtxt, addFor ? '' : 'A Força não está somando no dano.');
+  });
+}
+
+// "Só treinadas": esconde as linhas de perícia com proficiência Destreinado
+function filterSkills(boxId, key){
+  const on = !!v(key);
+  document.querySelectorAll(`#${boxId} .row:not(.head)`).forEach(row => {
+    const sel = row.querySelector('select.prof');
+    row.hidden = on && !!sel && sel.value === '0';
   });
 }
 
@@ -1167,7 +1187,7 @@ function onChange(e){
       return;
     }
   } else return;
-  if (el.classList.contains('prof')) { el.dataset.r = el.value; shortProf(el); }
+  if (el.classList.contains('prof')) { el.dataset.r = el.value; syncProf(el); }
   if (/^lore\d+\.name$/.test(el.dataset.k || '')) renderLores();
   if (/^gear\d+\.(name|bulk)$/.test(el.dataset.k || '')) renderGear();
   if (/^cpgear\d+\.(name|bulk)$/.test(el.dataset.k || '')) renderCpGear();
@@ -1267,18 +1287,22 @@ document.getElementById('file-import').onchange = e => {
     .finally(() => e.target.value = '');
 };
 
-// ---------- proficiência: a lista aberta mostra "T (Treinado)", o campo fechado mostra só "T" ----------
-function shortProf(sel){
-  [...sel.options].forEach((o, i) => o.textContent = o.selected ? PROF[i][0] : `${PROF[i][0]} (${PROF[i][1]})`);
+// ---------- proficiência ----------
+// as opções da lista são sempre "T (Treinado)"; o campo fechado mostra só a letra num rótulo por cima da caixa.
+// (antes o texto das opções era trocado no toque, e no celular ficava preso com o nome longo cortado)
+function syncProf(sel){
+  let w = sel.parentElement;
+  if (!w.classList.contains('profwrap')){
+    w = document.createElement('span'); w.className = 'profwrap';
+    sel.replaceWith(w); w.append(sel);
+    const show = document.createElement('span'); show.className = 'profshow'; show.setAttribute('aria-hidden', 'true');
+    w.append(show);
+  }
+  const i = Math.max(0, sel.selectedIndex);
+  w.querySelector('.profshow').textContent = PROF[i][0];
+  w.dataset.r = String(i);
 }
-function longProf(sel){
-  [...sel.options].forEach((o, i) => o.textContent = `${PROF[i][0]} (${PROF[i][1]})`);
-}
-// abre a lista com os nomes completos (pointerdown vem antes da lista abrir no celular e no computador)
-document.addEventListener('pointerdown', e => { const s = e.target.closest('select.prof'); if (s) longProf(s); }, true);
-document.addEventListener('keydown', e => { if (e.target.matches?.('select.prof')) longProf(e.target); }, true);
-document.addEventListener('focusout', e => { if (e.target.matches?.('select.prof')) shortProf(e.target); });
-document.querySelectorAll('select.prof').forEach(shortProf);
+document.querySelectorAll('select.prof').forEach(syncProf);
 
 // ---------- abas ----------
 const TABS = ['fav', 'attr', 'combat', 'magic', 'bag', 'pet'];
