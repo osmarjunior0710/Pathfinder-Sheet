@@ -303,17 +303,23 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
 
   <section data-tab="combat">
     <h2 class="h-val"><span>Defesa</span><span class="hv">CA <b data-out="ac"></b></span></h2>
-    <div class="grid g4">
-      <label class="f">Armadura<select class="prof" data-k="ac.prof"></select></label>
-      <label class="f">Limite DES<input type="number" data-k="ac.cap" placeholder="—" title="Deixe vazio se não houver limite"></label>
-      <label class="f">Item<input type="number" data-k="ac.item"></label>
-      <label class="f">Outros<input type="number" data-k="ac.misc"></label>
+    <!-- mesma ordem e nomes da Tabela 6-4 (Armaduras) do Livro Básico -->
+    <label class="f">Armadura<input data-k="armor.name" placeholder="Armadura acolchoada…"></label>
+    <div class="grid g3" style="margin-top:var(--pad);align-items:end">
+      <label class="f">Bônus CA<input type="number" data-k="ac.item"></label>
+      <label class="f">Limite de Destreza<input type="number" data-k="ac.cap" placeholder="—" title="Vazio = sem limite"></label>
+      <label class="f">Penalidade em Teste<input type="number" data-k="armor.check" placeholder="—" title="Valor negativo, ex.: -1"></label>
+      <label class="f">Penalidade em Velocidade<input data-k="armor.speed" placeholder="—"></label>
+      <label class="f">Força<input type="number" data-k="armor.str" placeholder="—" title="Força mínima da armadura"></label>
+      <label class="f">Vol<input data-k="armor.bulk" placeholder="—"></label>
+      <label class="f">Grupo<input data-k="armor.group" placeholder="—"></label>
+      <label class="f" style="grid-column:span 2">Traços de Armadura<input data-k="armor.traits" placeholder="—"></label>
     </div>
     <div class="grid g2" style="margin-top:var(--pad)">
-      <label class="f">Armadura usada<input data-k="armor.name"></label>
-      <label class="f">Penalidade de teste<input type="number" data-k="armor.check" title="Valor negativo, ex.: -2. Deixe 0 se tiver a FOR mínima."></label>
+      <label class="f">Proficiência<select class="prof" data-k="ac.prof"></select></label>
+      <label class="f">Outros bônus<input type="number" data-k="ac.misc"></label>
     </div>
-    <p class="note">A penalidade de teste entra sozinha em Acrobacia, Atletismo, Furtividade e Ladroagem.</p>
+    <p class="note">A Penalidade em Teste entra sozinha em Acrobacia, Atletismo, Furtividade e Ladroagem. Ela não vale se o seu valor de FOR alcança a Força da armadura.</p>
   </section>
 
   <section data-tab="combat">
@@ -1048,17 +1054,21 @@ function compute(){
     ['Base', '10'],
     [cap !== null && dm > cap ? `Destreza (${sg(dm)}, limitada a ${sg(cap)})` : attrLabel('DES'), sg(dex)],
     [profLabel(acR).replace('Proficiência', 'Proficiência em armadura'), sg(acProf)],
-    ['Bônus de item', sg(aci)], ['Outros', sg(acm)]], String(ac));
+    ['Bônus CA da armadura', sg(aci)], ['Outros bônus', sg(acm)]], String(ac));
   const sb = n('shield.bonus');
   out('ac.shield', ac + sb);
   setInfo('ac.shield', 'CA com escudo erguido', [['CA', String(ac)], ['Bônus do escudo', sg(sb)]], String(ac + sb),
     'Só vale depois de usar a ação Erguer Escudo.');
 
   SAVES.forEach(([k,name,a]) => { const c = check(k, a); out(k, sg(c.total)); setInfo(k, name, c.parts, sg(c.total)); });
-  const pen = Math.min(0, n('armor.check'));
+  // penalidade em teste: não vale se o valor de FOR alcança a Força da armadura (Livro Básico, Tabela 6-4)
+  const strReq = n('armor.str'), meetsStr = strReq > 0 && n('attr.FOR') >= strReq;
+  const pen = meetsStr ? 0 : Math.min(0, n('armor.check'));
+  const penNote = meetsStr && n('armor.check') < 0 ? `Sem penalidade da armadura: FOR ${n('attr.FOR')} alcança a Força ${strReq} da armadura.`
+    : !pen ? 'Esta perícia sofre a penalidade em teste da armadura, se houver.' : '';
   SKILLS.forEach(([k,name,a,en,armor]) => {
     const c = check(k, a, armor ? pen : 0); out(k, sg(c.total));
-    setInfo(k, `${name} (${en})`, c.parts, sg(c.total), armor && !pen ? 'Esta perícia sofre a penalidade de teste da armadura, se houver.' : '');
+    setInfo(k, `${name} (${en})`, c.parts, sg(c.total), armor ? penNote : '');
   });
   for (let i = 1; i <= document.getElementById('lores').children.length; i++) {
     const c = check('lore'+i, v('lore'+i+'.attr')); out('lore'+i, sg(c.total));
