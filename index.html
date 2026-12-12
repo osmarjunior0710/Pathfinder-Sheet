@@ -132,7 +132,19 @@ input.invalid{border-color:var(--bad);color:var(--bad)}
 .slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--pad)}
 .slot{text-align:center;font-size:11px;color:var(--muted)}
 .slot div{display:flex;gap:var(--pad)}
-.h-val{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--pad)}
+.h-val{display:flex;flex-wrap:wrap;align-items:center;gap:var(--pad)}
+.h-val > span:first-child{flex:1}
+/* fixar nos favoritos e ordenar */
+.sec-tools{display:flex;align-items:center;gap:var(--pad);letter-spacing:0}
+.sec-tools button{padding:0;width:26px;height:26px;display:flex;align-items:center;justify-content:center;color:var(--muted);background:transparent;border-color:transparent}
+.sec-tools button:hover{border-color:var(--line)}
+.sec-tools svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sec-tools .pin[aria-pressed="true"]{color:var(--accent)}
+.sec-tools .pin[aria-pressed="true"] svg{fill:currentColor}
+.sec-tools .mv{display:none;font-size:15px;border-color:var(--line)}
+.sec-tools .mv:disabled{opacity:.3;cursor:default}
+body.fav-mode .sec-tools .mv{display:flex}
+body.fav-mode section[data-tab="pet"] h2 > span:first-child::after{content:" · Pet";color:var(--muted)}
 .h-val .hv{font-size:12px;color:var(--muted);letter-spacing:.06em;display:flex;align-items:center;gap:var(--pad)}
 .h-val .hv b{font-size:20px;color:var(--ink);letter-spacing:0;background:var(--out);border-radius:6px;padding:0 var(--pad);white-space:nowrap}
 #toast{position:fixed;left:50%;transform:translateX(-50%);z-index:20;max-width:calc(100vw - 4 * var(--pad));
@@ -167,11 +179,11 @@ input.invalid{border-color:var(--bad);color:var(--bad)}
 .stepper button:disabled{opacity:.35;cursor:default}
 .stepper output{font-size:18px;display:flex;align-items:center;justify-content:center}
 .tab-off{display:none}
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
   background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.08);
   padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
 .tabbar button{border:0;border-radius:0;background:transparent;color:var(--muted);font-weight:600;
-  padding:var(--pad);border-top:3px solid transparent;display:flex;flex-direction:column;align-items:center;gap:var(--pad);font-size:13px}
+  padding:var(--pad);border-top:3px solid transparent;display:flex;flex-direction:column;align-items:center;gap:var(--pad);font-size:11px;white-space:nowrap}
 .tabbar button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabbar button[aria-selected="true"]{color:var(--accent);border-top-color:var(--accent)}
 @media (hover:hover){.tabbar button[aria-selected="false"]:hover{color:var(--ink)}}
@@ -216,6 +228,10 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
 </div>
 
 <main>
+  <section class="wide" data-tab="fav">
+    <h2>Favoritos</h2>
+    <p class="note">Nenhum favorito ainda. Toque no alfinete no título de qualquer grupo para trazer ele para cá. Aqui você também escolhe a ordem com ↑ e ↓.</p>
+  </section>
   <section class="wide" data-tab="attr">
     <h2>Personagem</h2>
     <div class="grid g4">
@@ -504,6 +520,8 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
 </main>
 
 <nav class="tabbar" role="tablist" aria-label="Partes da ficha">
+  <button type="button" role="tab" data-go="fav" aria-selected="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg>Favoritos</button>
   <button type="button" role="tab" data-go="attr" aria-selected="true">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>Atributos</button>
   <button type="button" role="tab" data-go="combat" aria-selected="false">
@@ -1235,10 +1253,69 @@ document.addEventListener('focusout', e => { if (e.target.matches?.('select.prof
 document.querySelectorAll('select.prof').forEach(shortProf);
 
 // ---------- abas ----------
-const TABS = ['attr', 'combat', 'magic', 'bag', 'pet'];
+const TABS = ['fav', 'attr', 'combat', 'magic', 'bag', 'pet'];
+// ---------- favoritos ----------
+// a lista de favoritos fica no aparelho (não vai na ficha exportada), na ordem escolhida
+const FAV_KEY = STORE + '-favoritos';
+let favs = [];
+try { favs = JSON.parse(localStorage.getItem(FAV_KEY)) || []; } catch(e) { favs = []; }
+const saveFavs = () => { try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); } catch(e) {} };
+const slug = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const PIN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 4 3v2H6v-2l4-3z"/><path d="M12 14v7"/></svg>';
+// cada grupo ganha um id fixo (aba + título) e os botões de fixar e ordenar no título
+document.querySelectorAll('main > section[data-tab]').forEach(sec => {
+  if (sec.dataset.tab === 'fav') return;
+  const h = sec.querySelector('h2');
+  if (!h.classList.contains('h-val')){
+    const t = document.createElement('span'); t.textContent = h.textContent; h.replaceChildren(t); h.classList.add('h-val');
+  }
+  const name = h.querySelector('span').textContent.trim();
+  sec.dataset.sec = sec.dataset.tab + '-' + slug(name);
+  const tools = document.createElement('span');
+  tools.className = 'sec-tools';
+  tools.innerHTML = `<button type="button" class="mv" data-mv="-1" aria-label="Subir ${name}">↑</button>`
+    + `<button type="button" class="mv" data-mv="1" aria-label="Descer ${name}">↓</button>`
+    + `<button type="button" class="pin" aria-pressed="false" aria-label="Fixar ${name} nos favoritos" title="Fixar nos favoritos">${PIN_SVG}</button>`;
+  h.append(tools);
+});
+favs = favs.filter(id => document.querySelector(`[data-sec="${id}"]`));
+let curTab = 'attr';
+document.querySelector('main').addEventListener('click', e => {
+  const b = e.target.closest('.sec-tools button');
+  if (!b) return;
+  const id = b.closest('section').dataset.sec, i = favs.indexOf(id);
+  if (b.classList.contains('pin')){
+    if (i >= 0) favs.splice(i, 1); else favs.push(id);
+  } else {
+    const j = i + parseInt(b.dataset.mv, 10);
+    if (i < 0 || j < 0 || j >= favs.length) return;
+    [favs[i], favs[j]] = [favs[j], favs[i]];
+  }
+  saveFavs();
+  showTab(curTab);
+  growNotes();
+});
+
 function showTab(t){
   if (!TABS.includes(t)) t = 'attr';
-  document.querySelectorAll('main > section').forEach(sec => sec.classList.toggle('tab-off', sec.dataset.tab !== t));
+  curTab = t;
+  const fav = t === 'fav';
+  document.body.classList.toggle('fav-mode', fav);
+  document.querySelectorAll('main > section').forEach(sec => {
+    let on;
+    if (sec.dataset.tab === 'fav') on = fav && favs.length === 0;
+    else if (fav){ const i = favs.indexOf(sec.dataset.sec); on = i >= 0; sec.style.order = on ? i : ''; }
+    else { on = sec.dataset.tab === t; sec.style.order = ''; }
+    sec.classList.toggle('tab-off', !on);
+    const pin = sec.querySelector('.sec-tools .pin');
+    if (pin){
+      const i = favs.indexOf(sec.dataset.sec);
+      pin.setAttribute('aria-pressed', String(i >= 0));
+      pin.title = i >= 0 ? 'Tirar dos favoritos' : 'Fixar nos favoritos';
+      const [up, down] = sec.querySelectorAll('.sec-tools .mv');
+      up.disabled = i <= 0; down.disabled = i < 0 || i === favs.length - 1;
+    }
+  });
   document.querySelectorAll('.tabbar [data-go]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.go === t)));
   closePop();
   try { localStorage.setItem(STORE + '-aba', t); } catch(e) {}

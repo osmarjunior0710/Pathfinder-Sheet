@@ -18,4 +18,5 @@ Como a ficha funciona:
 - **Salvamento:** a ficha salva sozinha no `localStorage` do navegador.
 - **Exportar:** na página, baixa um arquivo `ficha-<nome>-<data>.json`. Dentro do artefato (um iframe que bloqueia downloads), mostra o texto da ficha com o botão Copiar.
 - **Importar:** abre o seletor de arquivos e preenche a ficha inteira com o arquivo escolhido.
+- **Favoritos:** cada grupo (`<section>` com `data-tab`) ganha sozinho um alfinete no título e um id `data-sec` (aba + título). A aba Favoritos mostra os grupos fixados, na ordem escolhida, usando os mesmos elementos (não é cópia). A lista fica no `localStorage` (`pf2-ficha-v1-favoritos`), fora da ficha exportada. Grupo novo precisa de um `<h2>` como primeiro título.
 - **Confirmações:** "Nova ficha" e os botões de apagar pedem um segundo clique, porque `confirm()`, `alert()` e `window.print()` não funcionam no artefato.
