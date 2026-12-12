@@ -12,17 +12,17 @@
   /* espaço entre os grupos (blocos) da ficha */
   --group-gap:calc(var(--pad) * 2);
   --bg:#e8eaee; --card:#fbfbfc; --ink:#1f2330; --muted:#6a7080; --line:#cfd3dc;
-  --accent:#7d1f33; --accent-ink:#fff; --field:#fff; --out:#efe3e6; --focus:#b5475e; --bad:#b3261e; --prep-bg:#f4e9ec; --prep-line:#c98a98;
+  --accent:#7d1f33; --accent-ink:#fff; --field:#fff; --out:#efe3e6; --focus:#b5475e; --bad:#b3261e; --temp:#2f6fb3; --prep-bg:#f4e9ec; --prep-line:#c98a98;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     --bg:#15171c; --card:#1e2128; --ink:#e6e8ee; --muted:#9aa0ae; --line:#353a45;
-    --accent:#e27a8d; --accent-ink:#15171c; --field:#191c22; --out:#3a2730; --focus:#e27a8d; --bad:#ff8a80; --prep-bg:#2b2f39; --prep-line:#8a5563; color-scheme:dark;
+    --accent:#e27a8d; --accent-ink:#15171c; --field:#191c22; --out:#3a2730; --focus:#e27a8d; --bad:#ff8a80; --temp:#8ab8ff; --prep-bg:#2b2f39; --prep-line:#8a5563; color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
   --bg:#15171c; --card:#1e2128; --ink:#e6e8ee; --muted:#9aa0ae; --line:#353a45;
-  --accent:#e27a8d; --accent-ink:#15171c; --field:#191c22; --out:#3a2730; --focus:#e27a8d; --bad:#ff8a80; --prep-bg:#2b2f39; --prep-line:#8a5563; color-scheme:dark;
+  --accent:#e27a8d; --accent-ink:#15171c; --field:#191c22; --out:#3a2730; --focus:#e27a8d; --bad:#ff8a80; --temp:#8ab8ff; --prep-bg:#2b2f39; --prep-line:#8a5563; color-scheme:dark;
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -110,6 +110,17 @@ output{display:block;white-space:nowrap;text-align:center;font-weight:700;backgr
 .pill button{width:26px;height:26px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:16px;line-height:1}
 .pill button:hover{color:var(--bad)}
 .lang-other{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--pad);margin-top:var(--pad)}
+.hp-quick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--pad);margin-bottom:var(--pad)}
+.hp-quick button{font-weight:700;font-size:15px;padding:var(--pad) 0}
+.h-val .hv b.temp{color:var(--temp);outline:2px solid var(--temp);outline-offset:-2px}
+#hpdlg .box{width:min(320px,100%)}
+#hpdlg input{font-size:20px;text-align:center}
+/* grupo recolhido: só o título (e o que tiver class="keep") */
+section.collapsed > :not(h2):not(.keep){display:none!important}
+section.collapsed .hp-quick{margin-bottom:0}
+.sec-tools .fold-sec svg{transition:transform .15s}
+section.collapsed .sec-tools .fold-sec svg{transform:rotate(-90deg)}
+@media (prefers-reduced-motion: reduce){.sec-tools .fold-sec svg{transition:none}}
 .only-tr{display:flex;align-items:center;gap:var(--pad);font-size:11px;font-weight:500;text-transform:none;letter-spacing:0;color:var(--muted);cursor:pointer}
 .only-tr input{width:16px;height:16px;margin:0}
 .note{font-size:11px;color:var(--muted);margin:var(--pad) 0 0}
@@ -186,11 +197,11 @@ body.fav-mode section[data-tab="pet"] h2 > span:first-child::after{content:" · 
 #update span{flex:1}
 #update[hidden]{display:none}
 /* janela do Exportar quando a ficha roda dentro de um artefato (lá não dá para baixar arquivo) */
-#io{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;
+#io,#hpdlg{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;
   padding:max(var(--pad),env(safe-area-inset-top,0px)) max(var(--pad),env(safe-area-inset-right,0px)) max(var(--pad),env(safe-area-inset-bottom,0px)) max(var(--pad),env(safe-area-inset-left,0px))}
-#io .box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:var(--pad);width:min(640px,100%);display:grid;gap:var(--pad)}
+#io .box,#hpdlg .box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:var(--pad);width:min(640px,100%);display:grid;gap:var(--pad)}
 #io textarea{min-height:240px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace}
-#io .btns{display:flex;flex-wrap:wrap;gap:var(--pad);justify-content:flex-end}
+#io .btns,#hpdlg .btns{display:flex;flex-wrap:wrap;gap:var(--pad);justify-content:flex-end}
 /* "i" informativo e popup */
 .info{position:relative;display:inline-block;vertical-align:middle;margin-left:var(--pad);flex:none;
   width:15px;height:15px;padding:0;border-radius:50%;
@@ -255,6 +266,17 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
 </header>
 
 <div id="toast" role="status" aria-live="polite" hidden></div>
+<div id="hpdlg" hidden>
+  <div class="box" role="dialog" aria-labelledby="hpdlg-t">
+    <h2 id="hpdlg-t">Pontos de Vida</h2>
+    <input id="hpdlg-n" type="number" inputmode="numeric" min="0" placeholder="Quantidade" aria-label="Quantidade de pontos de vida">
+    <div class="btns">
+      <button type="button" id="hpdlg-x">Cancelar</button>
+      <button type="button" id="hpdlg-dmg">− Dano</button>
+      <button type="button" id="hpdlg-heal" class="primary">+ Cura</button>
+    </div>
+  </div>
+</div>
 <div id="update" role="status" aria-live="polite" hidden>
   <span>Tem uma versão nova da ficha.</span>
   <button type="button" id="update-go" class="primary">Atualizar</button>
@@ -297,15 +319,23 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
   </section>
 
   <section data-tab="combat">
-    <h2 class="h-val"><span>Pontos de Vida</span><span class="hv">Máx <b data-out="hp.max"></b></span></h2>
+    <h2 class="h-val"><span>Pontos de Vida</span><span class="hv">PV <b data-out="hp.now"></b></span></h2>
+    <div class="hp-quick keep" aria-label="Mudar pontos de vida">
+      <button type="button" data-hp="-5">−5</button>
+      <button type="button" data-hp="-1">−1</button>
+      <button type="button" id="hp-type">Digitar</button>
+      <button type="button" data-hp="1">+1</button>
+      <button type="button" data-hp="5">+5</button>
+    </div>
     <div class="grid g3">
       <label class="f">PV Ancestralidade<input type="number" data-k="hp.anc"></label>
       <label class="f">PV Classe / nível<input type="number" data-k="hp.cls"></label>
       <label class="f">PV extra<input type="number" data-k="hp.extra" title="Ex.: talento Robustez"></label>
     </div>
-    <div class="grid g2" style="margin-top:var(--pad)">
-      <label class="f">PV Atual<input type="number" data-k="hp.cur"></label>
-      <label class="f">PV Temporário<input type="number" data-k="hp.temp"></label>
+    <div class="grid g3" style="margin-top:var(--pad)">
+      <label class="f">PV Atual<input type="number" data-k="hp.cur" min="0"></label>
+      <label class="f">PV Temporário<input type="number" data-k="hp.temp" min="0"></label>
+      <label class="f">PV Máximo<output data-out="hp.max"></output></label>
     </div>
     <div class="grid g3" style="margin-top:var(--pad)">
       <label class="f">Morrendo<input type="number" min="0" max="4" data-k="dying"></label>
@@ -632,7 +662,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
 
 <script>
 // versão desta cópia da ficha; tools/versao.py troca este valor antes de cada commit
-const APP_VERSION = '2026-12-12 15:21:58';
+const APP_VERSION = '2026-12-12 15:28:47';
 const STORE = 'pf2-ficha-v1';
 const ATTRS = ['FOR','DES','CON','INT','SAB','CAR'];
 const ATTR_NAMES = {FOR:'Força',DES:'Destreza',CON:'Constituição',INT:'Inteligência',SAB:'Sabedoria',CAR:'Carisma'};
@@ -1102,6 +1132,13 @@ function compute(){
     [`PV da classe (${cls} × nível ${lvl})`, sg(cls*lvl)],
     [`Constituição (${sg(con)} × nível ${lvl})`, sg(con*lvl)],
     ['PV extra', sg(ex)]], String(hpMax));
+  HP_MAX = hpMax;
+  const hpC = hpCur(), hpT = n('hp.temp');
+  out('hp.now', `${hpC + hpT}/${hpMax + hpT}`);
+  document.querySelector('[data-out="hp.now"]').classList.toggle('temp', hpT > 0);
+  setInfo('hp.now', 'Pontos de Vida', [['PV atual', String(hpC)], ['PV temporário', sg(hpT)], ['PV máximo', String(hpMax)]],
+    `${hpC + hpT}/${hpMax + hpT}`, hpT > 0 ? 'Com PV temporário, os dois números somam o temporário (em azul). Dano sai primeiro do temporário.'
+    : 'Cura acima do máximo vira PV temporário. Dano sai primeiro do temporário e depois do PV atual.');
 
   const capRaw = v('ac.cap'), dm = mod('DES'), cap = capRaw === '' ? null : (parseInt(capRaw,10) || 0);
   const dex = cap === null ? dm : Math.min(dm, cap);
@@ -1398,6 +1435,43 @@ function addOtherTrait(){
 document.getElementById('atrait-other-ok').onclick = addOtherTrait;
 document.getElementById('atrait-other-name').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); addOtherTrait(); } });
 
+// ---------- pontos de vida: botões −5/−1/+1/+5 e Digitar ----------
+let HP_MAX = 0;
+// PV atual vazio = cheio
+const hpCur = () => { const c = state.f['hp.cur']; return (c === undefined || c === '') ? HP_MAX : Math.max(0, parseInt(c, 10) || 0); };
+function changeHp(d){
+  if (!d) return;
+  let cur = hpCur(), temp = Math.max(0, n('hp.temp'));
+  if (d > 0){
+    // cura: sobe até o máximo; o que passar vira PV temporário
+    const heal = Math.min(Math.max(0, HP_MAX - cur), d);
+    cur += heal; temp += d - heal;
+  } else {
+    // dano: sai primeiro do temporário, depois do PV atual (mínimo 0)
+    let dmg = -d;
+    const fromTemp = Math.min(temp, dmg);
+    temp -= fromTemp; dmg -= fromTemp;
+    cur = Math.max(0, cur - dmg);
+  }
+  state.f['hp.cur'] = String(cur);
+  state.f['hp.temp'] = temp ? String(temp) : '';
+  save();
+  document.querySelectorAll('[data-k="hp.cur"],[data-k="hp.temp"]').forEach(fillEl);
+  compute();
+}
+document.querySelector('.hp-quick').addEventListener('click', e => {
+  const b = e.target.closest('[data-hp]');
+  if (b) changeHp(parseInt(b.dataset.hp, 10));
+});
+const hpDlg = document.getElementById('hpdlg'), hpN = document.getElementById('hpdlg-n');
+document.getElementById('hp-type').onclick = () => { hpN.value = ''; hpDlg.hidden = false; hpN.focus(); };
+const closeHpDlg = () => hpDlg.hidden = true;
+document.getElementById('hpdlg-x').onclick = closeHpDlg;
+hpDlg.addEventListener('click', e => { if (e.target === hpDlg) closeHpDlg(); });
+document.getElementById('hpdlg-heal').onclick = () => { changeHp(Math.abs(parseInt(hpN.value, 10) || 0)); closeHpDlg(); };
+document.getElementById('hpdlg-dmg').onclick = () => { changeHp(-Math.abs(parseInt(hpN.value, 10) || 0)); closeHpDlg(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeHpDlg(); });
+
 // coloca o botão "i" logo depois do número, dentro do mesmo campo
 function decorate(){
   document.querySelectorAll('[data-out],[data-sout],[data-pout]').forEach(el => {
@@ -1630,6 +1704,7 @@ let favs = [];
 try { favs = JSON.parse(localStorage.getItem(FAV_KEY)) || []; } catch(e) { favs = []; }
 const saveFavs = () => { try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); } catch(e) {} };
 const slug = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const FOLD_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 const PIN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 4 3v2H6v-2l4-3z"/><path d="M12 14v7"/></svg>';
 // cada grupo ganha um id fixo (aba + título) e os botões de fixar e ordenar no título
 document.querySelectorAll('main > section[data-tab]').forEach(sec => {
@@ -1644,15 +1719,27 @@ document.querySelectorAll('main > section[data-tab]').forEach(sec => {
   tools.className = 'sec-tools';
   tools.innerHTML = `<button type="button" class="mv" data-mv="-1" aria-label="Subir ${name}">↑</button>`
     + `<button type="button" class="mv" data-mv="1" aria-label="Descer ${name}">↓</button>`
+    + `<button type="button" class="fold-sec" aria-expanded="true" aria-label="Recolher ou expandir ${name}" title="Recolher / expandir">${FOLD_SVG}</button>`
     + `<button type="button" class="pin" aria-pressed="false" aria-label="Fixar ${name} nos favoritos" title="Fixar nos favoritos">${PIN_SVG}</button>`;
   h.append(tools);
 });
 favs = favs.filter(id => document.querySelector(`[data-sec="${id}"]`));
+// grupos recolhidos (por aparelho, como os favoritos)
+const FOLD_KEY = STORE + '-recolhidos';
+let foldedSecs = [];
+try { foldedSecs = JSON.parse(localStorage.getItem(FOLD_KEY)) || []; } catch(e) { foldedSecs = []; }
 let curTab = 'attr';
 document.querySelector('main').addEventListener('click', e => {
   const b = e.target.closest('.sec-tools button');
   if (!b) return;
   const id = b.closest('section').dataset.sec, i = favs.indexOf(id);
+  if (b.classList.contains('fold-sec')){
+    const k = foldedSecs.indexOf(id);
+    if (k >= 0) foldedSecs.splice(k, 1); else foldedSecs.push(id);
+    try { localStorage.setItem(FOLD_KEY, JSON.stringify(foldedSecs)); } catch(e) {}
+    showTab(curTab); growNotes();
+    return;
+  }
   if (b.classList.contains('pin')){
     if (i >= 0) favs.splice(i, 1); else favs.push(id);
   } else {
@@ -1676,6 +1763,9 @@ function showTab(t){
     else if (fav){ const i = favs.indexOf(sec.dataset.sec); on = i >= 0; sec.style.order = on ? i : ''; }
     else { on = sec.dataset.tab === t; sec.style.order = ''; }
     sec.classList.toggle('tab-off', !on);
+    const isFolded = foldedSecs.includes(sec.dataset.sec);
+    sec.classList.toggle('collapsed', isFolded);
+    sec.querySelector('.sec-tools .fold-sec')?.setAttribute('aria-expanded', String(!isFolded));
     const pin = sec.querySelector('.sec-tools .pin');
     if (pin){
       const i = favs.indexOf(sec.dataset.sec);
