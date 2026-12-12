@@ -710,7 +710,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
 
 <script>
 // versão desta cópia da ficha; tools/versao.py troca este valor antes de cada commit
-const APP_VERSION = '2026-12-12 17:59:26';
+const APP_VERSION = '2026-12-12 20:05:54';
 const STORE = 'pf2-ficha-v1';
 const ATTRS = ['FOR','DES','CON','INT','SAB','CAR'];
 const ATTR_NAMES = {FOR:'Força',DES:'Destreza',CON:'Constituição',INT:'Inteligência',SAB:'Sabedoria',CAR:'Carisma'};
@@ -1653,7 +1653,8 @@ document.getElementById('gear').addEventListener('change', e => {
   if (String(v(bk)).trim()) return;
   const name = itemName(e.target.value), w = weaponOf(name), a = findByName(ARMORS, name);
   const shKey = Object.keys(SHIELDS).find(k => normW(k) === normW(name));
-  const bulk = w ? w.bulk : a ? a.bulk : shKey ? SHIELDS[shKey].bulk : '';
+  const ag = findByName(ADV_GEAR, name);
+  const bulk = ag ? ag.bulk : w ? w.bulk : a ? a.bulk : shKey ? SHIELDS[shKey].bulk : '';
   if (!bulk || bulk === '—') return;
   state.f[bk] = bulk; fillEl(document.querySelector(`[data-k="${bk}"]`)); save(); compute();
 });
@@ -1697,8 +1698,113 @@ document.querySelector('[data-k="armor.name"]').addEventListener('change', e => 
   save(); renderTraits(); compute();
 });
 
-// a lista da mochila tem armas, armaduras e escudos
-document.getElementById('weapon-list').innerHTML = [...WEAPONS.map(w => w.name), ...ARMORS.map(a => a.name), ...Object.keys(SHIELDS)]
+// equipamentos de aventura das Tabelas 6-9 e 6-10: nome|volume (vazio = desprezível)
+const ADV_GEAR = `Kit de aventureiro|2
+Alforje|L
+Algemas ruins|
+Algemas simples|
+Algemas medianas|
+Algemas boas|
+Algemas superiores|
+Algibeira|
+Ampulheta|L
+Apito de advertência|
+Arpéu|L
+Azevinho e visco|
+Bainha|
+Balança de mercador|L
+Bandoleira|
+Baú|2
+Bolsa de componentes materiais|L
+Bússola|
+Bússola com lente|
+Caneca|
+Cantil|L
+Conjunto de escrita|L
+Papel e tinta extra|
+Corda|L
+Corrente (3 metros)|1
+Escada (3 metros)|3
+Espelho|
+Esteira de dormir|L
+Estrepes|L
+Fechadura ruim|
+Fechadura simples|
+Fechadura mediana|
+Fechadura boa|
+Fechadura superior|
+Ferramenta longa|1
+Ferramenta curta|L
+Ferramentas de alquimista|2
+Ferramentas de alquimista expandidas|2
+Ferramentas de artesão|2
+Ferramentas de artesão autênticas|2
+Ferramentas de curandeiro|1
+Ferramentas de curandeiro expandidas|1
+Ferramentas de ladrão|L
+Gazuas de reposição|
+Ferramentas de ladrão infiltrador|L
+Gazuas de infiltrador|
+Frasco|
+Giz (10)|
+Grimório (em branco)|1
+Instrumento musical portátil|1
+Instrumento musical portátil de virtuoso|1
+Instrumento musical pesado|16
+Instrumento musical pesado de virtuoso|16
+Kit de arapuca|2
+Kit de arapuca especialista|2
+Kit de disfarce|L
+Cosméticos de reposição|
+Kit de disfarce elite|L
+Cosméticos elite|
+Kit de escalada|1
+Kit de escalada extrema|1
+Kit de montaria|1
+Kit de pesca|1
+Kit de pesca profissional|1
+Kit de reparo|1
+Kit de reparo soberbo|1
+Lanterna coberta|L
+Lanterna focada|1
+Livro básico de manufatura|L
+Livro de fórmulas (em branco)|1
+Luneta|L
+Luneta excelente|L
+Lupa|
+Martelo|L
+Mochila|
+Óleo (meio litro)|
+Pé-de-cabra|L
+Pé-de-cabra alavancado|L
+Pederneira e isqueiro|
+Pitão|
+Porta-pergaminho|
+Rações (1 semana)|L
+Roupas de explorador|L
+Roupas finas|L
+Roupas finas de alta moda|L
+Roupas de inverno|L
+Roupas ordinárias|
+Sabão|
+Saco|
+Sacola (5)|L
+Símbolo religioso de madeira|L
+Símbolo religioso de prata|L
+Tenda individual|L
+Tenda para quatro pessoas|1
+Tenda pavilhão|12
+Texto religioso|L
+Tocha|L
+Utensílios de cozinha|2
+Vara de 3 metros|1
+Vela (10)|
+Diário acadêmico|L
+Compêndio acadêmico|L
+Mapa de pesquisa|L
+Atlas de pesquisa|L`.split('\n').map(l => { const [name, bulk] = l.split('|'); return {name, bulk}; });
+// a lista da mochila tem equipamentos, armas, armaduras e escudos
+document.getElementById('weapon-list').innerHTML = [...ADV_GEAR.map(g => g.name), ...WEAPONS.map(w => w.name), ...ARMORS.map(a => a.name), ...Object.keys(SHIELDS)]
   .sort((a, b) => a.localeCompare(b, 'pt')).map(n => `<option value="${n}">`).join('');
 const getTraits = () => String(v('armor.traits')).split(',').map(t => t.trim()).filter(Boolean);
 function setTraits(list){ state.f['armor.traits'] = list.join(', '); save(); renderTraits(); compute(); }
