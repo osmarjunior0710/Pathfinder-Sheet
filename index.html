@@ -170,7 +170,8 @@ textarea.notes{min-height:0}
 .coins{grid-template-columns:repeat(4,minmax(0,1fr))}
 .coins .f{text-align:center;font-weight:700;letter-spacing:.06em}
 .gear{display:grid;gap:var(--pad)}
-.gear-row,.gear-head{display:grid;grid-template-columns:minmax(0,1fr) 4.5rem;gap:var(--pad)}
+.gear-row,.gear-head{display:grid;grid-template-columns:3rem minmax(0,1fr) 4.5rem;gap:var(--pad)}
+.gear-row .q,.gear-head span:first-child{text-align:center}
 .gear-head{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .gear-head span:last-child{text-align:center}
 .gear-row .w{text-align:center;text-transform:uppercase}
@@ -573,8 +574,8 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
   <section data-tab="bag">
     <h2 class="h-val bulk"><span>Itens</span><span class="hv">Peso <b data-out="bulk.cur"></b> / <b data-out="bulk.max"></b></span></h2>
     <p class="note" id="bulk-warn" hidden>Acima do peso máximo.</p>
-    <p class="note">No peso, use um número ou L (leve), 10L vale 1 de peso.</p>
-    <div class="gear-head" style="margin-top:var(--pad)"><span>Item</span><span>Peso</span></div>
+    <p class="note">No peso, use um número ou L (leve), 10L vale 1 de peso. O peso é de uma unidade: a ficha multiplica pela Qnt.</p>
+    <div class="gear-head" style="margin-top:var(--pad)"><span title="Quantidade">Qnt.</span><span>Item</span><span>Peso</span></div>
     <div id="gear-auto" class="gear"></div>
     <div id="gear" class="gear"></div>
     <label class="f" style="margin-top:var(--pad)">Itens (texto livre)<textarea data-k="gear" rows="6"></textarea></label>
@@ -708,7 +709,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
 
 <script>
 // versão desta cópia da ficha; tools/versao.py troca este valor antes de cada commit
-const APP_VERSION = '2026-12-12 17:41:21';
+const APP_VERSION = '2026-12-12 17:45:43';
 const STORE = 'pf2-ficha-v1';
 const ATTRS = ['FOR','DES','CON','INT','SAB','CAR'];
 const ATTR_NAMES = {FOR:'Força',DES:'Destreza',CON:'Constituição',INT:'Inteligência',SAB:'Sabedoria',CAR:'Carisma'};
@@ -837,11 +838,12 @@ function grow(boxId, want, rowFn){
   while (box.children.length > want) box.lastElementChild.remove();
 }
 const renderLores = () => grow('lores', growCount('lore', ['name'], 2), loreRow);
-const renderGear = () => grow('gear', growCount('gear', ['name', 'bulk'], 1), gearRow);
+const renderGear = () => grow('gear', growCount('gear', ['qty', 'name', 'bulk'], 1), gearRow);
 function gearRow(i){
   const d = document.createElement('div');
   d.className = 'gear-row';
-  d.innerHTML = `<input data-k="gear${i}.name" placeholder="Item" aria-label="Item ${i}" list="weapon-list">
+  d.innerHTML = `<input class="q" type="number" min="0" inputmode="numeric" data-k="gear${i}.qty" placeholder="1" aria-label="Quantidade do item ${i}">
+    <input data-k="gear${i}.name" placeholder="Item" aria-label="Item ${i}" list="weapon-list">
     <input class="w" data-k="gear${i}.bulk" placeholder="—" aria-label="Peso do item ${i}" autocapitalize="characters" autocomplete="off">`;
   d.querySelectorAll('[data-k]').forEach(fillEl);
   return d;
@@ -1446,18 +1448,20 @@ function compute(){
       const d = document.createElement('div');
       d.className = 'gear-row auto';
       d.title = `Vem do grupo ${group} (aba Combate). Mude lá.`;
-      d.innerHTML = '<input readonly><input class="w" readonly>';
-      d.children[0].value = (String(v(k + '.name')).trim() || label) + ` (${label.toLowerCase()})`;
-      d.children[1].value = String(v(k + '.bulk')).trim() || '—';
+      d.innerHTML = '<input class="q" readonly value="1"><input readonly><input class="w" readonly>';
+      d.children[1].value = (String(v(k + '.name')).trim() || label) + ` (${label.toLowerCase()})`;
+      d.children[2].value = String(v(k + '.bulk')).trim() || '—';
       return d;
     }));
   }
   let bn = 0, bl = 0;
+  // peso de cada linha vezes a quantidade (vazia = 1): 5 tochas de L = 5 L
   document.querySelectorAll('#gear-auto .w, #gear .w').forEach(el => {
-    const b = parseBulk(el.value);
+    const b = parseBulk(el.value), qRaw = el.parentElement.querySelector('.q')?.value ?? '';
+    const q = qRaw === '' ? 1 : Math.max(0, parseInt(qRaw, 10) || 0);
     el.classList.toggle('invalid', !b.ok);
     el.title = b.ok ? '' : 'Use um número ou L';
-    bn += b.n; bl += b.l;
+    bn += b.n * q; bl += b.l * q;
   });
   const lb = Math.floor(bl / 10), bcur = bn + lb, fm = mod('FOR'), bmax = 5 + fm;
   out('bulk.cur', bcur); out('bulk.max', bmax);
@@ -1804,7 +1808,7 @@ function onChange(e){
   } else return;
   if (el.classList.contains('prof')) { el.dataset.r = el.value; syncProf(el); }
   if (/^lore\d+\.name$/.test(el.dataset.k || '')) renderLores();
-  if (/^gear\d+\.(name|bulk)$/.test(el.dataset.k || '')){ renderGear(); syncGearStrikes(); }
+  if (/^gear\d+\.(qty|name|bulk)$/.test(el.dataset.k || '')){ renderGear(); syncGearStrikes(); }
   if (/^cpgear\d+\.(name|bulk)$/.test(el.dataset.k || '')) renderCpGear();
   save(); compute();
 }
