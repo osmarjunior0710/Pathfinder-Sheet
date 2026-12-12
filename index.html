@@ -366,7 +366,8 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
   <section data-tab="combat">
     <h2 class="h-val"><span>Defesa</span><span class="hv">CA <b data-out="ac"></b></span></h2>
     <!-- mesma ordem e nomes da Tabela 6-4 (Armaduras) do Livro Básico -->
-    <label class="f">Armadura<input data-k="armor.name" placeholder="Armadura acolchoada…"></label>
+    <label class="f">Armadura<input data-k="armor.name" list="armor-list" placeholder="Armadura acolchoada…"></label>
+    <datalist id="armor-list"></datalist>
     <div class="grid g3" style="margin-top:var(--pad);align-items:end">
       <label class="f">Bônus CA<input type="number" data-k="ac.item"></label>
       <label class="f">Limite de Destreza<input type="number" data-k="ac.cap" placeholder="—" title="Vazio = sem limite"></label>
@@ -709,7 +710,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
 
 <script>
 // versão desta cópia da ficha; tools/versao.py troca este valor antes de cada commit
-const APP_VERSION = '2026-12-12 17:45:43';
+const APP_VERSION = '2026-12-12 17:59:26';
 const STORE = 'pf2-ficha-v1';
 const ATTRS = ['FOR','DES','CON','INT','SAB','CAR'];
 const ATTR_NAMES = {FOR:'Força',DES:'Destreza',CON:'Constituição',INT:'Inteligência',SAB:'Sabedoria',CAR:'Carisma'};
@@ -1045,7 +1046,6 @@ function weaponStrike(w){
     dmgAttr: !ranged || thrown ? 'FOR' : hasTrait(w, 'propulsiva') ? 'FOR/2' : '', agile: hasTrait(w, 'agil')};
 }
 // cada arma da mochila vira um card de ataque (uma só vez, mesmo com 5 azagaias)
-document.getElementById('weapon-list').innerHTML = WEAPONS.map(w => w.name).sort((a, b) => a.localeCompare(b, 'pt')).map(n => `<option value="${n}">`).join('');
 function syncGearStrikes(){
   const before = JSON.stringify(state.strikes), seen = new Set(), want = new Map();
   for (let i = 1; i <= growCount('gear', ['name', 'bulk'], 1); i++){
@@ -1230,8 +1230,17 @@ function fillInputs(){
   // o antigo PV do escudo era texto "atual/máx"
   if (state.f['shield.hp.max'] === undefined && state.f['shield.hp']){
     const m = /^\s*(\d+)\s*(?:\/\s*(\d+))?\s*$/.exec(String(state.f['shield.hp']));
-    if (m){ state.f['shield.hp.max'] = m[2] || m[1]; if (m[2]) state.f['shield.hp.cur'] = m[1]; delete state.f['shield.hp']; save(); }
+    // "12/6" era máx/LQ (o LQ é a metade); "15/20" era atual/máx
+    if (m){
+      const a = +m[1], b = m[2] === undefined ? null : +m[2];
+      if (b === null || b === Math.floor(a / 2) || a > b) state.f['shield.hp.max'] = String(a);
+      else { state.f['shield.hp.cur'] = String(a); state.f['shield.hp.max'] = String(b); }
+      delete state.f['shield.hp']; save();
+    }
   }
+  // conserta a primeira migração, que lia "12/6" como atual 12 e máximo 6
+  { const c = parseInt(state.f['shield.hp.cur'], 10), x = parseInt(state.f['shield.hp.max'], 10);
+    if (c > x && x > 0 && Math.floor(c / 2) === x){ state.f['shield.hp.max'] = String(c); state.f['shield.hp.cur'] = ''; save(); } }
   if (state.f['speed.base'] === undefined && state.f.speed){
     const m = /^\s*(\d+(?:[.,]\d+)?)\s*m?\s*$/i.exec(String(state.f.speed));
     if (m){ state.f['speed.base'] = m[1].replace('.', ','); state.f.speed = ''; save(); }
@@ -1636,9 +1645,21 @@ const SHIELDS = {
   'Escudo de aço': {bonus:2, speed:'', bulk:'1', hard:5, hp:20},
   'Escudo de corpo': {bonus:2, speed:'-1,5 m', bulk:'4', hard:5, hp:20},
 };
+// mochila: escolher uma arma, armadura ou escudo das tabelas preenche o peso (se estiver vazio)
+document.getElementById('gear').addEventListener('change', e => {
+  const m = /^gear(\d+)\.name$/.exec(e.target.dataset.k || '');
+  if (!m) return;
+  const bk = `gear${m[1]}.bulk`;
+  if (String(v(bk)).trim()) return;
+  const name = itemName(e.target.value), w = weaponOf(name), a = findByName(ARMORS, name);
+  const shKey = Object.keys(SHIELDS).find(k => normW(k) === normW(name));
+  const bulk = w ? w.bulk : a ? a.bulk : shKey ? SHIELDS[shKey].bulk : '';
+  if (!bulk || bulk === '—') return;
+  state.f[bk] = bulk; fillEl(document.querySelector(`[data-k="${bk}"]`)); save(); compute();
+});
 document.getElementById('shield-list').innerHTML = Object.keys(SHIELDS).map(k => `<option value="${k}">`).join('');
 document.querySelector('[data-k="shield.name"]').addEventListener('change', e => {
-  const sh = SHIELDS[e.target.value.trim()];
+  const shKey = Object.keys(SHIELDS).find(k => normW(k) === normW(e.target.value)), sh = SHIELDS[shKey];
   if (!sh) return;
   Object.assign(state.f, {'shield.bonus': sh.bonus, 'shield.speed': sh.speed, 'shield.bulk': sh.bulk,
     'shield.hard': sh.hard, 'shield.hp.max': sh.hp, 'shield.hp.cur': ''});
@@ -1646,6 +1667,39 @@ document.querySelector('[data-k="shield.name"]').addEventListener('change', e =>
   save(); compute();
 });
 
+// ---------- armaduras das Tabelas 6-3 e 6-4: escolher o nome na lista preenche os campos ----------
+// nome|categoria (u sem armadura, l leve, m média, h pesada)|bônus CA|limite DES|pen. teste|pen. velocidade|força|vol|grupo|traços
+const ARMORS = `Roupa de explorador|u|0|5|||||L||Confortável
+Armadura acolchoada|l|1|3||||10|L||Confortável
+Couro|l|1|4|-1||10|1||
+Couro batido|l|2|3|-1||12|1||
+Camisão de malha|l|2|3|-1||12|1||Barulhenta, Flexível
+Gibão de peles|m|3|2|-2|-1,5 m|14|2|Couro|
+Cota de escamas|m|3|2|-2|-1,5 m|14|2|Composta|
+Cota de malha|m|4|1|-2|-1,5 m|16|2|Malha|Barulhenta, Flexível
+Peitoral de aço|m|4|1|-2|-1,5 m|16|2|Placas|
+Cota de talas|h|5|1|-3|-3 m|16|3|Composta|
+Meia armadura|h|5|1|-3|-3 m|16|3|Placas|
+Armadura completa|h|6|0|-3|-3 m|18|4|Placas|Baluarte`.split('\n').map(l => {
+  const [name, cat, item, cap, check, speed, str, bulk, group, traits] = l.split('|');
+  return {name, cat, item, cap, check, speed, str, bulk, group, traits};
+});
+const ARMOR_PROF = {u:'aprof.unarmored', l:'aprof.light', m:'aprof.medium', h:'aprof.heavy'};
+document.getElementById('armor-list').innerHTML = ARMORS.map(a => `<option value="${a.name}">`).join('');
+const findByName = (list, name) => list.find(x => normW(x.name) === normW(name));
+document.querySelector('[data-k="armor.name"]').addEventListener('change', e => {
+  const a = findByName(ARMORS, e.target.value);
+  if (!a) return;
+  Object.assign(state.f, {'ac.item': a.item, 'ac.cap': a.cap, 'armor.check': a.check, 'armor.speed': a.speed, 'armor.str': a.str,
+    'armor.bulk': a.bulk, 'armor.group': a.group, 'armor.traits': a.traits.split(',').map(t => t.trim()).filter(Boolean).join(', '),
+    'ac.prof': String(parseInt(v(ARMOR_PROF[a.cat]), 10) || 0)});
+  ['ac.item','ac.cap','armor.check','armor.speed','armor.str','armor.bulk','armor.group','ac.prof'].forEach(k => fillEl(document.querySelector(`[data-k="${k}"]`)));
+  save(); renderTraits(); compute();
+});
+
+// a lista da mochila tem armas, armaduras e escudos
+document.getElementById('weapon-list').innerHTML = [...WEAPONS.map(w => w.name), ...ARMORS.map(a => a.name), ...Object.keys(SHIELDS)]
+  .sort((a, b) => a.localeCompare(b, 'pt')).map(n => `<option value="${n}">`).join('');
 const getTraits = () => String(v('armor.traits')).split(',').map(t => t.trim()).filter(Boolean);
 function setTraits(list){ state.f['armor.traits'] = list.join(', '); save(); renderTraits(); compute(); }
 function renderTraits(){
