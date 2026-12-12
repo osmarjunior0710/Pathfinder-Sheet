@@ -158,6 +158,11 @@ textarea.notes{min-height:0}
 .strike .atk3 .v{display:inline-flex;flex-wrap:wrap;gap:calc(var(--pad) * 2)}
 .strike .atk3 small{font-size:10px;color:var(--muted);font-weight:400}
 .strike .pill.custom{border-style:dashed}
+.strike .ammo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:var(--pad);align-items:end}
+.strike .ammo.thrown{grid-template-columns:minmax(0,1fr)}
+.strike .ammo .stepper input{text-align:center;font-weight:700}
+.strike .ammo.empty .stepper input{color:var(--bad);border-color:var(--bad)}
+.strike .ammo .plus10{padding:var(--pad) calc(var(--pad) * 2)}
 .strike .res b{font-size:15px}
 .strike .wpn{margin:0;font-size:11px;color:var(--muted)}
 .strike .wpn .from{color:var(--accent)}
@@ -719,7 +724,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
 
 <script>
 // versão desta cópia da ficha; tools/versao.py troca este valor antes de cada commit
-const APP_VERSION = '2026-12-12 21:08:06';
+const APP_VERSION = '2026-12-12 23:00:08';
 const STORE = 'pf2-ficha-v1';
 const ATTRS = ['FOR','DES','CON','INT','SAB','CAR'];
 const ATTR_NAMES = {FOR:'Força',DES:'Destreza',CON:'Constituição',INT:'Inteligência',SAB:'Sabedoria',CAR:'Carisma'};
@@ -1104,6 +1109,15 @@ function traitLabel(t){
 const strikeTraits = s => splitTraits(s.traits).map(traitLabel);
 const traitArg = (s, key) => { for (const t of splitTraits(s.traits)){ const d = traitDef(t); if (d && d.def.key === key) return d.arg || true; } return null; };
 const hasTrait = (w, t) => normW(w.traits).split(',').some(x => x.trim().startsWith(t));
+// arcos, bestas, fundas e zarabatana usam munição; armas de arremesso gastam a própria arma
+function ammoFor(w){
+  if (!w || !w.range || hasTrait(w, 'arremesso')) return '';
+  if (/besta/i.test(w.name)) return 'Virotes';
+  if (w.group === 'Arco') return 'Flechas';
+  if (w.group === 'Funda') return 'Balas de funda';
+  if (/zarabatana/i.test(w.name)) return 'Dardos de zarabatana';
+  return 'Munição';
+}
 const findWeapon = name => WEAPONS.find(x => x.name === name) || null;
 // card novo a partir de uma arma da tabela
 function weaponStrike(w){
@@ -1111,7 +1125,8 @@ function weaponStrike(w){
   return {attr: ranged || (finesse && mod('DES') > mod('FOR')) ? 'DES' : 'FOR', dice: w.dice, type: w.type,
     traits: splitTraits(w.traits).map(traitLabel).join(', '),
     dmgAttr: !ranged || thrown ? 'FOR' : hasTrait(w, 'propulsiva') ? 'FOR/2' : '',
-    prof: String(parseInt(v('wprof.' + WEAPON_CAT[w.cat][0]), 10) || 0), weapon: w.name};
+    prof: String(parseInt(v('wprof.' + WEAPON_CAT[w.cat][0]), 10) || 0), weapon: w.name,
+    ...(ammoFor(w) ? {ammoName: ammoFor(w), ammo: ''} : {})};
 }
 function makeStrike(w, name){
   const s = {...newStrike(), name: name || (w ? w.name : ''), item: '', extra: ''};
@@ -1138,6 +1153,8 @@ function addToGear(w){
   state.f[`gear${i}.name`] = w.name;
   if (w.bulk && w.bulk !== '—') state.f[`gear${i}.bulk`] = w.bulk;
   renderGear();
+  // a linha vazia já existia na tela: preenche com o que acabou de entrar
+  document.querySelectorAll(`[data-k^="gear${i}."]`).forEach(fillEl);
   return i;
 }
 // lista "Adicionar ataque": primeiro o que está na mochila, depois as armas do livro, por último o card em branco
@@ -1172,6 +1189,8 @@ function renderStrikes(){
     delete s.agile;
     s.traits = list.map(traitLabel).join(', ');
     if (s.gear === undefined && !s.weapon && normW(s.name) === 'punho') s.weapon = 'Punho';
+    const w0 = findWeapon(s.weapon);
+    if (s.ammoName === undefined && w0 && ammoFor(w0)){ s.ammoName = ammoFor(w0); s.ammo = ''; }
   });
   const box = document.getElementById('strikes');
   box.innerHTML = state.strikes.map((s,i) => { const w = findWeapon(s.weapon), linked = s.gear !== undefined, tl = strikeTraits(s);
@@ -1204,6 +1223,20 @@ function renderStrikes(){
           <button type="button" class="primary" data-tok="${i}">Adicionar</button>
         </div>
       </div>
+      ${s.ammoName !== undefined ? `<div class="ammo">
+        <label class="f">Munição<input data-s="${i}.ammoName" placeholder="Flechas"></label>
+        <div class="f"><span>Quantidade</span><div class="stepper">
+          <button type="button" data-ammo="${i}" data-d="-1" aria-label="Gastar uma">−</button>
+          <input type="number" min="0" inputmode="numeric" data-s="${i}.ammo" placeholder="0" aria-label="Quantidade de munição">
+          <button type="button" data-ammo="${i}" data-d="1" aria-label="Mais uma">+</button></div></div>
+        <button type="button" class="plus10" data-ammo="${i}" data-d="10" title="Mais 10 (um pacote)">+10</button>
+      </div>` : ''}
+      ${linked && has('arremesso') && s.ammoName === undefined ? `<div class="ammo thrown">
+        <div class="f"><span>Na mochila (arremessar gasta)</span><div class="stepper">
+          <button type="button" data-gq="${s.gear}" data-d="-1" aria-label="Arremessou uma">−</button>
+          <input type="number" min="0" inputmode="numeric" data-k="gear${s.gear}.qty" placeholder="1" aria-label="Quantidade na mochila">
+          <button type="button" data-gq="${s.gear}" data-d="1" aria-label="Pegou de volta">+</button></div></div>
+      </div>` : ''}
       <div class="res">
         <div class="rl"><span class="lb">Ataque</span><b class="atk3" data-sout="${i}.atk"></b></div>
         <div class="rl"><span class="lb">Dano</span><b data-sout="${i}.dmg"></b></div>
@@ -1212,6 +1245,7 @@ function renderStrikes(){
       </div>
     </div>`; }).join('');
   decorate();
+  box.querySelectorAll('[data-k]').forEach(fillEl);
   box.querySelectorAll('[data-s]').forEach(el => {
     const [i,k] = el.dataset.s.split('.');
     const val = state.strikes[i][k];
@@ -1625,6 +1659,12 @@ function compute(){
       setText(twoEl, dmgStr(tdice, bonus) + (typ ? ' ' + typ : ''));
       setInfo('s:'+i+'.two', nm + ': com duas mãos', [['Dado com duas mãos', tdie || '—']], dmgStr(tdice, bonus), 'Vale quando você empunha a arma com as duas mãos.');
     }
+    const ammoBox = atkEl.closest('.strike').querySelector('.ammo');
+    if (ammoBox){
+      const q = s.ammoName !== undefined ? (parseInt(s.ammo, 10) || 0) : (v(`gear${s.gear}.qty`) === '' ? 1 : (parseInt(v(`gear${s.gear}.qty`), 10) || 0));
+      ammoBox.classList.toggle('empty', q <= 0);
+      ammoBox.querySelector('[data-d="-1"]').disabled = q <= 0;
+    }
     const tl = strikeTraits(s);
     setInfo('s:'+i+'.traits', nm + ': traços', [], null, '', tl.map(t => { const d = traitDef(t); return [t, d ? d.def.text : 'Traço escrito à mão (a ficha não conhece).']; }));
   });
@@ -1635,10 +1675,20 @@ function compute(){
     .filter(([k]) => String(v(k + '.name')).trim() || String(v(k + '.bulk')).trim())
     .filter(([k]) => !gearNames.has(normW(v(k + '.name'))));
   const ga = document.getElementById('gear-auto');
-  const sig = JSON.stringify([v('armor.worn'), ...autoRows.map(([k]) => [v(k + '.name'), v(k + '.bulk')])]);
+  // munição dos cards de ataque também entra na mochila: 10 unidades = L
+  const ammoRows = state.strikes.filter(st => st.ammoName !== undefined && (parseInt(st.ammo, 10) || 0) > 0
+    && !gearNames.has(normW(st.ammoName))).map(st => [st.ammoName || 'Munição', st.name, parseInt(st.ammo, 10)]);
+  const sig = JSON.stringify([v('armor.worn'), ammoRows, ...autoRows.map(([k]) => [v(k + '.name'), v(k + '.bulk')])]);
   if (ga.dataset.sig !== sig){
-    ga.dataset.sig = sig; ga.style.display = autoRows.length ? '' : 'none';
-    ga.replaceChildren(...autoRows.map(([k, label, group]) => {
+    ga.dataset.sig = sig; ga.style.display = autoRows.length || ammoRows.length ? '' : 'none';
+    ga.replaceChildren(...ammoRows.map(([name, wpn, qty]) => {
+      const d = document.createElement('div');
+      d.className = 'gear-row auto'; d.dataset.ammo = qty;
+      d.title = 'Munição do card de ataque (aba Combate). Mude lá. Cada 10 pesam L.';
+      d.innerHTML = '<input class="q" readonly><input readonly><input class="w" readonly value="L/10">';
+      d.children[0].value = qty; d.children[1].value = `${name}${wpn ? ` (${wpn})` : ''}`;
+      return d;
+    }), ...autoRows.map(([k, label, group]) => {
       const d = document.createElement('div');
       d.className = 'gear-row auto';
       d.title = `Vem do grupo ${group} (aba Combate). Mude lá.`;
@@ -1655,6 +1705,7 @@ function compute(){
   let bn = 0, bl = 0;
   // peso de cada linha vezes a quantidade (vazia = 1): 5 tochas de L = 5 L
   document.querySelectorAll('#gear-auto .w, #gear .w').forEach(el => {
+    if (el.parentElement.dataset.ammo){ bl += Math.ceil(+el.parentElement.dataset.ammo / 10); return; }
     const b = parseBulk(el.value), qRaw = el.parentElement.querySelector('.q')?.value ?? '';
     const q = qRaw === '' ? 1 : Math.max(0, parseInt(qRaw, 10) || 0);
     el.classList.toggle('invalid', !b.ok);
@@ -2202,6 +2253,20 @@ document.getElementById('add-strike').addEventListener('change', e => {
 // traços de arma: tirar, adicionar da lista, escrever outro
 const strikesBox = document.getElementById('strikes');
 strikesBox.addEventListener('click', e => {
+  const am = e.target.closest('[data-ammo]');
+  if (am){
+    const i = +am.dataset.ammo, st = state.strikes[i];
+    st.ammo = String(Math.max(0, (parseInt(st.ammo, 10) || 0) + (+am.dataset.d)));
+    strikesBox.querySelector(`[data-s="${i}.ammo"]`).value = st.ammo;
+    save(); compute(); return;
+  }
+  const gq = e.target.closest('[data-gq]');
+  if (gq){
+    const k = `gear${gq.dataset.gq}.qty`, cur = v(k) === '' ? 1 : (parseInt(v(k), 10) || 0);
+    state.f[k] = String(Math.max(0, cur + (+gq.dataset.d)));
+    document.querySelectorAll(`[data-k="${k}"]`).forEach(fillEl);
+    save(); compute(); return;
+  }
   const rm = e.target.closest('[data-trm]');
   if (rm){ const i = +rm.dataset.trm, list = strikeTraits(state.strikes[i]); list.splice(+rm.dataset.tj, 1); setStrikeTraits(i, list); return; }
   const ok = e.target.closest('[data-tok]');
