@@ -430,9 +430,8 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
   </section>
 
   <section class="wide" data-tab="pet">
-    <h2>Modificadores de Atributo</h2>
+    <h2 class="h-val"><span>Modificadores de Atributo<button type="button" class="info" data-info="help.cpattrs" aria-label="O que colocar nos atributos do Pet" aria-expanded="false">i</button></span></h2>
     <div class="grid g6" id="cp-attrs"></div>
-    <p class="note">Aqui vai o modificador direto (+3, +2…), como no bloco de estatísticas do companheiro.</p>
   </section>
 
   <section data-tab="pet">
@@ -1042,6 +1041,8 @@ function compute(){
   const profHelp = l => PROF.map((pr, i) => [`${pr[0]} ${pr[1]}`, i === 0 ? '+0' : `+${i*2} + nível = ${sg(i*2 + l)}`]);
   setInfo('help.skills', 'Proficiência nas perícias', profHelp(lvl), null,
     'Total = atributo + proficiência + item + outros. A penalidade de teste da armadura entra em Acrobacia, Atletismo, Furtividade e Ladroagem.');
+  setInfo('help.cpattrs', 'Atributos do Pet', [], null,
+    'Aqui vai o modificador direto (+3, +2…), como no bloco de estatísticas do companheiro, e não o valor do atributo (16, 14…).');
   setInfo('help.cpskills', 'Proficiência nas perícias do Pet', profHelp(n('cp.level') || lvl), null,
     'Total = modificador do Pet + proficiência + item + outros. A penalidade da barda entra em Acrobacia, Atletismo, Furtividade e Ladroagem.');
   filterSkills('skills', 'ui.onlyTrained');
