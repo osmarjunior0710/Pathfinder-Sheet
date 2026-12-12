@@ -104,6 +104,9 @@ output{display:block;white-space:nowrap;text-align:center;font-weight:700;backgr
 .spd-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--pad);align-items:center}
 .spd-grid .hd{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .spd-grid input{text-align:center}
+.spd-grid.spd-table{grid-template-columns:minmax(0,1.2fr) repeat(4,minmax(0,1fr))}
+.spd-table .lb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spd-table .na{text-align:center;color:var(--muted)}
 .spd-grid.cols5{grid-template-columns:repeat(5,minmax(0,1fr))}
 .spd-grid select.attrsel{text-align:center;text-align-last:center}
 .spd-grid .profshow{justify-content:center;padding-right:calc(var(--pad) * 3)}
@@ -393,16 +396,37 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
   </section>
 
   <section data-tab="combat">
-    <h2>Deslocamento</h2>
-    <!-- em colunas, como as linhas de salvamento -->
-    <div class="spd-grid">
-      <span class="hd" title="Ancestralidade">Ancestr.</span><span class="hd">Armadura</span><span class="hd">Outros</span><span class="hd">Total</span>
-      <input data-k="speed.base" inputmode="decimal" placeholder="m" aria-label="Deslocamento da ancestralidade, em metros">
+    <h2 class="h-val"><span>Deslocamento</span><span class="hv">Padrão <b data-out="speed.pad"></b></span></h2>
+    <!-- tabela como a de salvamentos: um tipo de movimento por linha -->
+    <div class="spd-grid spd-table">
+      <span></span><span class="hd" title="Ancestralidade">Ancestr.</span><span class="hd">Armadura</span><span class="hd">Outros</span><span class="hd">Total</span>
+      <span class="lb">Padrão</span>
+      <input data-k="speed.base" inputmode="decimal" placeholder="m" aria-label="Padrão: deslocamento da ancestralidade, em metros">
       <output data-out="speed.armor"></output>
-      <input data-k="speed.misc" inputmode="decimal" placeholder="m" aria-label="Outros bônus ou penalidades de deslocamento, em metros">
+      <input data-k="speed.misc" inputmode="decimal" placeholder="m" aria-label="Padrão: outros bônus ou penalidades, em metros">
       <output data-out="speed.final"></output>
+      <span class="lb">Escalar</span>
+      <input data-k="speed.climb.base" inputmode="decimal" placeholder="m" aria-label="Escalar: deslocamento da ancestralidade, em metros">
+      <output data-out="speed.climb.armor"></output>
+      <input data-k="speed.climb.misc" inputmode="decimal" placeholder="m" aria-label="Escalar: outros bônus ou penalidades, em metros">
+      <output data-out="speed.climb.final"></output>
+      <span class="lb">Montado</span>
+      <input data-k="speed.mount.base" inputmode="decimal" placeholder="m" aria-label="Montado: deslocamento da ancestralidade, em metros">
+      <span class="na" title="O deslocamento montado é o da montaria; a sua armadura não muda">—</span>
+      <input data-k="speed.mount.misc" inputmode="decimal" placeholder="m" aria-label="Montado: outros bônus ou penalidades, em metros">
+      <output data-out="speed.mount.final"></output>
+      <span class="lb">Nadar</span>
+      <input data-k="speed.swim.base" inputmode="decimal" placeholder="m" aria-label="Nadar: deslocamento da ancestralidade, em metros">
+      <output data-out="speed.swim.armor"></output>
+      <input data-k="speed.swim.misc" inputmode="decimal" placeholder="m" aria-label="Nadar: outros bônus ou penalidades, em metros">
+      <output data-out="speed.swim.final"></output>
+      <span class="lb">Voar</span>
+      <input data-k="speed.fly.base" inputmode="decimal" placeholder="m" aria-label="Voar: deslocamento da ancestralidade, em metros">
+      <output data-out="speed.fly.armor"></output>
+      <input data-k="speed.fly.misc" inputmode="decimal" placeholder="m" aria-label="Voar: outros bônus ou penalidades, em metros">
+      <output data-out="speed.fly.final"></output>
     </div>
-    <input data-k="speed" placeholder="Outros movimentos: escalar, nadar…" aria-label="Outros movimentos" style="margin-top:var(--pad)">
+    <input data-k="speed" placeholder="Outros movimentos e anotações (escavar…)" aria-label="Outros movimentos e anotações" style="margin-top:var(--pad)">
   </section>
 
   <section data-tab="combat">
@@ -668,7 +692,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
 
 <script>
 // versão desta cópia da ficha; tools/versao.py troca este valor antes de cada commit
-const APP_VERSION = '2026-12-12 15:34:01';
+const APP_VERSION = '2026-12-12 15:37:00';
 const STORE = 'pf2-ficha-v1';
 const ATTRS = ['FOR','DES','CON','INT','SAB','CAR'];
 const ATTR_NAMES = {FOR:'Força',DES:'Destreza',CON:'Constituição',INT:'Inteligência',SAB:'Sabedoria',CAR:'Carisma'};
@@ -1183,19 +1207,29 @@ function compute(){
     setInfo(k, `${name} (${en})`, c.parts, sg(c.total), note);
   });
 
-  // deslocamento: ancestralidade + penalidade da armadura (−1,5 m se FOR alcança a Força) + outros; mínimo 1,5 m
-  const spBase = metros(v('speed.base')), spMisc = metros(v('speed.misc'));
+  // deslocamento: ancestralidade + penalidade da armadura (−1,5 m se FOR alcança a Força) + outros; mínimo 1,5 m.
+  // a penalidade vale para todos os movimentos, menos o Montado (que é o deslocamento da montaria)
   const rawSp = metros(v('armor.speed')), armSp0 = rawSp ? -Math.abs(rawSp) : 0;
   const armSp = meetsStr ? Math.min(0, armSp0 + 1.5) : armSp0;
-  const spFinal = spBase ? Math.max(1.5, spBase + armSp + spMisc) : 0;
-  out('speed.armor', fmtM(armSp, true));
-  out('speed.final', spBase ? fmtM(spFinal) : '—');
-  setInfo('speed.armor', 'Penalidade da armadura', [['Penalidade em Velocidade', fmtM(armSp0, true)],
-    ...(meetsStr && armSp0 ? [[`FOR ${n('attr.FOR')} alcança a Força ${strReq}`, '+1,5 m']] : [])], fmtM(armSp, true),
-    armSp0 ? '' : 'A armadura não tem penalidade em velocidade (campo na Defesa).');
-  setInfo('speed.final', 'Deslocamento', [['Ancestralidade', fmtM(spBase)], ['Armadura', fmtM(armSp, true)], ['Outros', fmtM(spMisc, true)]],
-    spBase ? fmtM(spFinal) : '—', !spBase ? 'Preencha o deslocamento da ancestralidade.'
-    : spBase + armSp + spMisc < 1.5 ? 'O deslocamento nunca fica menor que 1,5 m.' : 'A penalidade da armadura também vale para escalar, nadar e outros movimentos.');
+  [['speed','Padrão'],['speed.climb','Escalar'],['speed.mount','Montado'],['speed.swim','Nadar'],['speed.fly','Voar']].forEach(([k, label]) => {
+    const base = metros(v(k + '.base')), misc = metros(v(k + '.misc')), arm = k === 'speed.mount' ? 0 : armSp;
+    const fin = base ? Math.max(1.5, base + arm + misc) : 0;
+    if (k !== 'speed.mount'){
+      out(k + '.armor', base ? fmtM(arm, true) : '—');
+      setInfo(k + '.armor', `${label}: penalidade da armadura`, [['Penalidade em Velocidade', fmtM(armSp0, true)],
+        ...(meetsStr && armSp0 ? [[`FOR ${n('attr.FOR')} alcança a Força ${strReq}`, '+1,5 m']] : [])], fmtM(arm, true),
+        armSp0 ? '' : 'A armadura não tem penalidade em velocidade (campo na Defesa).');
+    }
+    out(k + '.final', base ? fmtM(fin) : '—');
+    const parts = [['Ancestralidade', fmtM(base)]];
+    if (k !== 'speed.mount') parts.push(['Armadura', fmtM(arm, true)]);
+    parts.push(['Outros', fmtM(misc, true)]);
+    setInfo(k + '.final', `Deslocamento: ${label}`, parts, base ? fmtM(fin) : '—',
+      !base ? 'Sem esse tipo de deslocamento (preencha a coluna Ancestr.).'
+      : base + arm + misc < 1.5 ? 'O deslocamento nunca fica menor que 1,5 m.'
+      : k === 'speed.mount' ? 'É o deslocamento da montaria; a sua armadura não muda.' : '');
+    if (k === 'speed'){ out('speed.pad', base ? fmtM(fin) : '—'); INFO['speed.pad'] = INFO['speed.final']; }
+  });
   for (let i = 1; i <= document.getElementById('lores').children.length; i++) {
     const c = check('lore'+i, v('lore'+i+'.attr')); out('lore'+i, sg(c.total));
     setInfo('lore'+i, v('lore'+i+'.name') || 'Conhecimento', c.parts, sg(c.total));
