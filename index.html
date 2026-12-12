@@ -101,8 +101,9 @@ output{display:block;white-space:nowrap;text-align:center;font-weight:700;backgr
 /* "Só treinadas" ao lado do título */
 .h-val .info{text-transform:none;letter-spacing:0}
 .prow{display:grid;grid-template-columns:minmax(0,1fr) 3.4rem;gap:var(--pad);align-items:center}
-.prow.spd{grid-template-columns:minmax(0,1fr) 6rem}
-.prow.spd input{text-align:center}
+.spd-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--pad);align-items:center}
+.spd-grid .hd{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spd-grid input{text-align:center}
 .prow .profshow{justify-content:center;padding-right:calc(var(--pad) * 3)}
 .pills{display:flex;flex-wrap:wrap;gap:var(--pad)}
 .pill{display:inline-flex;align-items:center;gap:var(--pad);color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:999px;padding:0 0 0 calc(var(--pad) * 2);font-size:13px;line-height:26px}
@@ -359,11 +360,14 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
   </section>
 
   <section data-tab="combat">
-    <h2 class="h-val"><span>Deslocamento</span><span class="hv">Final <b data-out="speed.final"></b></span></h2>
-    <div class="rows">
-      <label class="prow spd"><span>Ancestralidade</span><input data-k="speed.base" inputmode="decimal" placeholder="m" aria-label="Deslocamento da ancestralidade, em metros"></label>
-      <div class="prow spd"><span>Armadura</span><output data-out="speed.armor"></output></div>
-      <label class="prow spd"><span>Outros</span><input data-k="speed.misc" inputmode="decimal" placeholder="m" aria-label="Outros bônus ou penalidades de deslocamento, em metros"></label>
+    <h2>Deslocamento</h2>
+    <!-- em colunas, como as linhas de salvamento -->
+    <div class="spd-grid">
+      <span class="hd" title="Ancestralidade">Ancestr.</span><span class="hd">Armadura</span><span class="hd">Outros</span><span class="hd">Total</span>
+      <input data-k="speed.base" inputmode="decimal" placeholder="m" aria-label="Deslocamento da ancestralidade, em metros">
+      <output data-out="speed.armor"></output>
+      <input data-k="speed.misc" inputmode="decimal" placeholder="m" aria-label="Outros bônus ou penalidades de deslocamento, em metros">
+      <output data-out="speed.final"></output>
     </div>
     <input data-k="speed" placeholder="Outros movimentos: escalar, nadar…" aria-label="Outros movimentos" style="margin-top:var(--pad)">
   </section>
@@ -628,7 +632,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
 
 <script>
 // versão desta cópia da ficha; tools/versao.py troca este valor antes de cada commit
-const APP_VERSION = '2026-12-12 15:10:24';
+const APP_VERSION = '2026-12-12 15:21:58';
 const STORE = 'pf2-ficha-v1';
 const ATTRS = ['FOR','DES','CON','INT','SAB','CAR'];
 const ATTR_NAMES = {FOR:'Força',DES:'Destreza',CON:'Constituição',INT:'Inteligência',SAB:'Sabedoria',CAR:'Carisma'};
