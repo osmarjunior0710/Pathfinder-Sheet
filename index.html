@@ -112,6 +112,10 @@ output{display:block;white-space:nowrap;text-align:center;font-weight:700;backgr
 .spell .comps .chk{font-size:14px;color:var(--ink);font-weight:600;padding:0}
 /* toda caixa de texto da ficha cresce com o texto, sem rolagem interna */
 main textarea{resize:none;overflow:hidden}
+/* botão Recolher / Ver tudo embaixo das caixas de texto longas */
+.tawrap{display:flex;flex-direction:column;min-width:0}
+.fold{align-self:flex-end;font-size:11px;padding:0 var(--pad);margin-top:var(--pad);color:var(--muted);background:transparent;border-color:transparent}
+.fold:hover{color:var(--accent);border-color:transparent}
 textarea.notes{min-height:0}
 /* rótulo dentro da caixa da lista */
 .inbox{position:relative;display:block;min-width:0}
@@ -856,7 +860,41 @@ function renderSpells(){
 }
 // a caixa de anotações começa com uma linha e cresce conforme o texto
 // todas as caixas de texto da ficha crescem com o texto (a do Exportar fica de fora, porque não está no <main>)
-function growNote(t){ if (!t.offsetParent) return; t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; }
+// caixa com mais de 4 linhas e meia ganha o botão Recolher / Ver tudo; a escolha fica salva na ficha
+const foldKey = t => 'ui.fold.' + (t.dataset.k ?? ('magia-' + t.dataset.p));
+function foldBtn(t){
+  let w = t.parentElement;
+  if (!w.classList.contains('tawrap')){
+    w = document.createElement('span'); w.className = 'tawrap';
+    t.replaceWith(w); w.append(t);
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'fold'; b.hidden = true;
+    w.append(b);
+  }
+  return w.querySelector('.fold');
+}
+function growNote(t){
+  if (!t.offsetParent) return;
+  const btn = foldBtn(t);
+  t.style.height = 'auto';
+  const full = t.scrollHeight + 2;
+  const cs = getComputedStyle(t), lh = parseFloat(cs.lineHeight) || 20;
+  const cap = Math.round(lh * 4.5 + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + 2);
+  const long = full > cap + 2, folded = long && state.f[foldKey(t)] === true;
+  t.style.height = (folded ? cap : full) + 'px';
+  t.style.overflowY = folded ? 'auto' : 'hidden';
+  btn.hidden = !long;
+  btn.textContent = folded ? `▾ Ver tudo (${Math.round((full - cap) / lh + 4.5)} linhas)` : '▴ Recolher';
+  btn.setAttribute('aria-expanded', String(!folded));
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.fold');
+  if (!b) return;
+  e.preventDefault();
+  const t = b.parentElement.querySelector('textarea'), k = foldKey(t);
+  state.f[k] = state.f[k] !== true;
+  save(); growNote(t);
+});
 function growNotes(){ document.querySelectorAll('main textarea').forEach(growNote); }
 document.addEventListener('input', e => { if (e.target.matches?.('main textarea')) growNote(e.target); });
 // tamanho mínimo: 1 linha nas de Anotações; nas outras vale o min-height (umas 3 linhas)
