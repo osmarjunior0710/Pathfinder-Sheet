@@ -132,7 +132,9 @@ input.invalid{border-color:var(--bad);color:var(--bad)}
 .slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--pad)}
 .slot{text-align:center;font-size:11px;color:var(--muted)}
 .slot div{display:flex;gap:var(--pad)}
-.stat-line{display:flex;justify-content:space-between;align-items:center;gap:var(--pad)}
+.h-val{display:flex;align-items:center;justify-content:space-between;gap:var(--pad)}
+.h-val .hv{font-size:12px;color:var(--muted);letter-spacing:.06em;display:flex;align-items:center;gap:var(--pad)}
+.h-val .hv b{font-size:20px;color:var(--ink);letter-spacing:0;background:var(--out);border-radius:6px;padding:0 var(--pad);white-space:nowrap}
 #toast{position:fixed;left:50%;transform:translateX(-50%);z-index:20;max-width:calc(100vw - 4 * var(--pad));
   bottom:calc(var(--tabbar-h, 60px) + var(--pad) + env(safe-area-inset-bottom,0px));
   background:var(--ink);color:var(--card);border-radius:6px;padding:var(--pad);font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
@@ -265,31 +267,32 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
   </section>
 
   <section data-tab="combat">
-    <h2>Defesa</h2>
-    <div class="stat-line">
-      <div style="flex:1">
-        <div class="grid g4">
-          <label class="f">Armadura<select class="prof" data-k="ac.prof"></select></label>
-          <label class="f">Limite DES<input type="number" data-k="ac.cap" placeholder="—" title="Deixe vazio se não houver limite"></label>
-          <label class="f">Item<input type="number" data-k="ac.item"></label>
-          <label class="f">Outros<input type="number" data-k="ac.misc"></label>
-        </div>
-      </div>
-      <label class="f" style="width:4.5rem">CA<span class="big" data-out="ac"></span></label>
-    </div>
-    <div class="grid g4" style="margin-top:var(--pad)">
-      <label class="f">Escudo (bônus)<input type="number" data-k="shield.bonus"></label>
-      <label class="f">Dureza<input type="number" data-k="shield.hard"></label>
-      <label class="f">PV escudo<input data-k="shield.hp" placeholder="atual/máx"></label>
-      <label class="f">CA c/ escudo<output data-out="ac.shield"></output></label>
+    <h2 class="h-val"><span>Defesa</span><span class="hv">CA <b data-out="ac"></b></span></h2>
+    <div class="grid g4">
+      <label class="f">Armadura<select class="prof" data-k="ac.prof"></select></label>
+      <label class="f">Limite DES<input type="number" data-k="ac.cap" placeholder="—" title="Deixe vazio se não houver limite"></label>
+      <label class="f">Item<input type="number" data-k="ac.item"></label>
+      <label class="f">Outros<input type="number" data-k="ac.misc"></label>
     </div>
     <div class="grid g2" style="margin-top:var(--pad)">
       <label class="f">Armadura usada<input data-k="armor.name"></label>
       <label class="f">Penalidade de teste<input type="number" data-k="armor.check" title="Valor negativo, ex.: -2. Deixe 0 se tiver a FOR mínima."></label>
     </div>
-    <p class="note">CA = 10 + DES (até o limite) + proficiência + item. A penalidade de teste é aplicada sozinha em Acrobacia, Atletismo, Furtividade e Ladroagem.</p>
+    <p class="note">A penalidade de teste entra sozinha em Acrobacia, Atletismo, Furtividade e Ladroagem.</p>
+  </section>
 
-    <h3>Salvamentos e Percepção</h3>
+  <section data-tab="combat">
+    <h2 class="h-val"><span>Escudo</span><span class="hv">CA <b data-out="ac.shield"></b></span></h2>
+    <div class="grid g3">
+      <label class="f">Bônus<input type="number" data-k="shield.bonus"></label>
+      <label class="f">Dureza<input type="number" data-k="shield.hard"></label>
+      <label class="f">PV<input data-k="shield.hp" placeholder="atual/máx"></label>
+    </div>
+    <p class="note">A CA com escudo só vale depois da ação Erguer Escudo.</p>
+  </section>
+
+  <section data-tab="combat">
+    <h2>Salvamentos e Percepção</h2>
     <div class="rows" id="saves"></div>
   </section>
 
@@ -410,19 +413,17 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
   </section>
 
   <section data-tab="pet">
-    <h2>Defesa</h2>
-    <div class="stat-line">
-      <div style="flex:1">
-        <div class="grid g4">
-          <label class="f">Prof.<select class="prof" data-k="cp.ac.prof"></select></label>
-          <label class="f">Limite DES<input type="number" data-k="cp.ac.cap" placeholder="—" title="Vazio = sem limite"></label>
-          <label class="f">Item<input type="number" data-k="cp.ac.item"></label>
-          <label class="f">Penalidade<input type="number" data-k="cp.armor.check" title="Penalidade de teste da armadura (barda). Valor negativo."></label>
-        </div>
-      </div>
-      <label class="f" style="width:4.5rem">CA<span class="big" data-out="cp.ac"></span></label>
+    <h2 class="h-val"><span>Defesa</span><span class="hv">CA <b data-out="cp.ac"></b></span></h2>
+    <div class="grid g4">
+      <label class="f">Prof.<select class="prof" data-k="cp.ac.prof"></select></label>
+      <label class="f">Limite DES<input type="number" data-k="cp.ac.cap" placeholder="—" title="Vazio = sem limite"></label>
+      <label class="f">Item<input type="number" data-k="cp.ac.item"></label>
+      <label class="f">Penalidade<input type="number" data-k="cp.armor.check" title="Penalidade de teste da armadura (barda). Valor negativo."></label>
     </div>
-    <h3>Salvamentos e Percepção</h3>
+  </section>
+
+  <section data-tab="pet">
+    <h2>Salvamentos e Percepção</h2>
     <div class="rows" id="cp-saves"></div>
     <label class="f" style="margin-top:var(--pad)">Sentidos<input data-k="cp.senses"></label>
     <textarea class="notes" data-k="cp.saves.notes" rows="1" placeholder="Anotações de salvamentos" aria-label="Anotações de salvamentos" style="margin-top:var(--pad)"></textarea>
