@@ -361,15 +361,19 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
     </div>
     <h3>Espaços de magia (total / usados)</h3>
     <div class="slots" id="slots"></div>
-    <div class="grid g2" style="margin-top:var(--pad)">
-      <div class="f">Pontos de Foco (atual)
+  </section>
+
+  <section data-tab="magic">
+    <h2>Pontos de Foco</h2>
+    <div class="grid g2">
+      <div class="f">Atual
         <div class="stepper">
           <button type="button" data-step="focus.cur" data-d="-1" aria-label="Gastar 1 ponto de foco">−</button>
           <output id="focus-cur" aria-live="polite"></output>
           <button type="button" data-step="focus.cur" data-d="1" aria-label="Recuperar 1 ponto de foco">+</button>
         </div>
       </div>
-      <div class="f">Pontos de Foco (máx)
+      <div class="f">Máx
         <div class="stepper">
           <button type="button" data-step="focus.max" data-d="-1" aria-label="Diminuir o máximo de pontos de foco">−</button>
           <output id="focus-max" aria-live="polite"></output>
