@@ -346,8 +346,8 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
     </div>
   </section>
 
-  <section data-tab="combat">
-    <h2>Proficiências</h2>
+  <section data-tab="combat" id="prof-box">
+    <h2 class="h-val"><span>Proficiências</span><label class="only-tr"><input type="checkbox" data-k="ui.profOnlyTrained"> Só treinadas</label></h2>
     <h3 style="margin-top:0">Ataque</h3>
     <div class="rows">
       <label class="prow"><span>Ataques desarmados</span><select class="prof" data-k="wprof.unarmed" aria-label="Proficiência em Ataques desarmados"></select></label>
@@ -1119,6 +1119,7 @@ function compute(){
     'Total = modificador do Pet + proficiência + item + outros. A penalidade da barda entra em Acrobacia, Atletismo, Furtividade e Ladroagem.');
   filterSkills('skills', 'ui.onlyTrained');
   filterSkills('cp-skills', 'ui.cpOnlyTrained');
+  filterSkills('prof-box', 'ui.profOnlyTrained');
 
   decorate();
   if (popKey) { if (popBtn && popBtn.isConnected) renderPop(); else closePop(); }
@@ -1180,7 +1181,7 @@ function computePet(lvl){
 // "Só treinadas": esconde as linhas de perícia com proficiência Destreinado
 function filterSkills(boxId, key){
   const on = !!v(key);
-  document.querySelectorAll(`#${boxId} .row:not(.head)`).forEach(row => {
+  document.querySelectorAll(`#${boxId} .row:not(.head), #${boxId} .prow`).forEach(row => {
     const sel = row.querySelector('select.prof');
     row.hidden = on && !!sel && sel.value === '0';
   });
