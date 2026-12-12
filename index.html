@@ -110,7 +110,9 @@ output{display:block;white-space:nowrap;text-align:center;font-weight:700;backgr
 .spell .r3 input[type=checkbox]{width:18px;height:18px;margin:0}
 .spell .comps{display:flex;align-items:center;gap:var(--pad);font-size:11px;color:var(--muted)}
 .spell .comps .chk{font-size:14px;color:var(--ink);font-weight:600;padding:0}
-textarea.notes{min-height:0;resize:none;overflow:hidden}
+/* toda caixa de texto da ficha cresce com o texto, sem rolagem interna */
+main textarea{resize:none;overflow:hidden}
+textarea.notes{min-height:0}
 /* rótulo dentro da caixa da lista */
 .inbox{position:relative;display:block;min-width:0}
 .inbox span{position:absolute;left:var(--pad);top:50%;transform:translateY(-50%);font-size:11px;color:var(--muted);pointer-events:none}
@@ -853,9 +855,12 @@ function renderSpells(){
   growNotes();
 }
 // a caixa de anotações começa com uma linha e cresce conforme o texto
+// todas as caixas de texto da ficha crescem com o texto (a do Exportar fica de fora, porque não está no <main>)
 function growNote(t){ if (!t.offsetParent) return; t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; }
-function growNotes(){ document.querySelectorAll('textarea.notes').forEach(growNote); }
-document.addEventListener('input', e => { if (e.target.matches?.('textarea.notes')) growNote(e.target); });
+function growNotes(){ document.querySelectorAll('main textarea').forEach(growNote); }
+document.addEventListener('input', e => { if (e.target.matches?.('main textarea')) growNote(e.target); });
+// tamanho mínimo: 1 linha nas de Anotações; nas outras vale o min-height (umas 3 linhas)
+document.querySelectorAll('main textarea').forEach(t => t.rows = t.classList.contains('notes') ? 1 : 2);
 window.addEventListener('resize', growNotes);
 
 function fillEl(el){
