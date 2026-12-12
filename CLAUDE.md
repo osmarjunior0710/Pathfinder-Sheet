@@ -12,6 +12,7 @@ Ficha editável de Pathfinder 2e (regras originais, pré-Remaster), em portuguê
 
 A ficha roda em dois lugares, e **toda mudança vai para os dois**:
 1. **Página web do grupo:** o `index.html` no GitHub Pages (https://osmarjunior0710.github.io/Pathfinder-Sheet/), atualizado por commit e push na branch.
+   **Antes de cada commit que muda a ficha, rode `python3 tools/versao.py`.** Ele troca o `APP_VERSION` no `index.html`. A página aberta compara esse valor com o do servidor e mostra o aviso "Tem uma versão nova da ficha" com o botão Atualizar. Sem o carimbo, o aviso não aparece para quem está com a ficha aberta.
 2. **Artefato para testes rápidos:** https://claude.ai/artifact/CXRW8V6cS5UYivVmF9q8Xx. Gere o arquivo com `python3 tools/gerar_artefato.py <saida.html>`, que tira `<!doctype>`, `<html>`, `<head>` e `<body>` porque o publicador adiciona esse esqueleto. Depois publique esse arquivo no mesmo link.
 
 Como a ficha funciona:
