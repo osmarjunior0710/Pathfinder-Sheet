@@ -194,7 +194,8 @@ body.fav-mode section[data-tab="pet"] h2 > span:first-child::after{content:" · 
 .stepper{display:grid;grid-template-columns:2.4rem minmax(0,1fr) 2.4rem;gap:var(--pad);align-items:stretch}
 .stepper button{font-size:18px;line-height:1;padding:var(--pad) 0;font-weight:700}
 .stepper button:disabled{opacity:.35;cursor:default}
-.stepper output{font-size:18px;display:flex;align-items:center;justify-content:center}
+/* pontos de foco são preenchidos à mão: o número fica com cara de campo, não de valor calculado */
+.stepper output{font-size:18px;display:flex;align-items:center;justify-content:center;background:var(--field);border:1px solid var(--line);border-radius:5px;color:var(--ink)}
 .tab-off{display:none}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
   background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.08);
