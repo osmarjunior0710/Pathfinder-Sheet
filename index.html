@@ -104,6 +104,11 @@ output{display:block;white-space:nowrap;text-align:center;font-weight:700;backgr
 .prow.spd{grid-template-columns:minmax(0,1fr) 6rem}
 .prow.spd input{text-align:center}
 .prow .profshow{justify-content:center;padding-right:calc(var(--pad) * 3)}
+.pills{display:flex;flex-wrap:wrap;gap:var(--pad)}
+.pill{display:inline-flex;align-items:center;gap:var(--pad);background:var(--field);border:1px solid var(--line);border-radius:999px;padding:0 0 0 calc(var(--pad) * 2);font-size:13px;line-height:26px}
+.pill button{width:26px;height:26px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:16px;line-height:1}
+.pill button:hover{color:var(--bad)}
+.lang-other{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--pad);margin-top:var(--pad)}
 .only-tr{display:flex;align-items:center;gap:var(--pad);font-size:11px;font-weight:500;text-transform:none;letter-spacing:0;color:var(--muted);cursor:pointer}
 .only-tr input{width:16px;height:16px;margin:0}
 .note{font-size:11px;color:var(--muted);margin:var(--pad) 0 0}
@@ -445,7 +450,16 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
   <section data-tab="attr">
     <h2>Habilidades</h2>
     <label class="f">Habilidades de classe / ancestralidade<textarea data-k="abilities" rows="8"></textarea></label>
-    <label class="f">Idiomas<textarea data-k="languages" rows="2"></textarea></label>
+  </section>
+
+  <section data-tab="attr">
+    <h2 class="h-val"><span>Idiomas<button type="button" class="info" data-info="help.langs" aria-label="Quantos idiomas o personagem tem" aria-expanded="false">i</button></span></h2>
+    <div class="pills" id="langs" aria-label="Idiomas do personagem"></div>
+    <select id="lang-add" aria-label="Adicionar idioma" style="margin-top:var(--pad)"></select>
+    <div class="lang-other" id="lang-other" hidden>
+      <input id="lang-other-name" placeholder="Nome do idioma (regional, língua de sinais…)" aria-label="Nome do idioma">
+      <button type="button" id="lang-other-ok" class="primary">Adicionar</button>
+    </div>
   </section>
 
   <section data-tab="bag">
@@ -983,6 +997,7 @@ function fillAlignment(){
 
 function fillInputs(){
   fillAlignment();
+  renderLangs();
   // o antigo campo "Deslocamento" era texto livre: se era só um número ("7,5 m"), vira o valor de Ancestralidade
   if (state.f['speed.base'] === undefined && state.f.speed){
     const m = /^\s*(\d+(?:[.,]\d+)?)\s*m?\s*$/i.exec(String(state.f.speed));
@@ -1165,6 +1180,9 @@ function compute(){
   const profHelp = l => PROF.map((pr, i) => [`${pr[0]} ${pr[1]}`, i === 0 ? '+0' : `+${i*2} + nível = ${sg(i*2 + l)}`]);
   setInfo('help.skills', 'Proficiência nas perícias', profHelp(lvl), null,
     'Total = atributo + proficiência + item + outros. A penalidade de teste da armadura entra em Acrobacia, Atletismo, Furtividade e Ladroagem.');
+  const intM = mod('INT');
+  setInfo('help.langs', 'Idiomas', [['Idiomas da ancestralidade', 'veja a ancestralidade'], ['Adicionais pelo modificador de INT', intM > 0 ? '+' + intM : '0']], null,
+    'Os idiomas adicionais saem da lista da ancestralidade ou dos disponíveis na região. Se a INT mudar depois, ajuste a quantidade. Druídico é só para druidas.');
   setInfo('help.cpattrs', 'Atributos do Pet', [], null,
     'Aqui vai o modificador direto (+3, +2…), como no bloco de estatísticas do companheiro, e não o valor do atributo (16, 14…).');
   setInfo('help.cpskills', 'Proficiência nas perícias do Pet', profHelp(n('cp.level') || lvl), null,
@@ -1254,6 +1272,67 @@ function armorTraits(){
 // metros: aceita "7,5", "7.5", "-1,5 m"
 const metros = x => parseFloat(String(x ?? '').replace(',', '.').replace(/[^\d.\-]/g, '')) || 0;
 const fmtM = (x, signed) => (signed && x > 0 ? '+' : '') + (Number.isInteger(x) ? String(x) : x.toFixed(1).replace('.', ',')) + ' m';
+
+// ---------- idiomas: Tabelas 2-1, 2-2 e 2-3 do Livro Básico ----------
+const LANGS = [
+  ['Comuns', [['Comum','Humanos, anões, elfos, halflings e outras ancestralidades comuns'],['Dracônico','Dragões, humanoides reptilianos'],['Enânico','Anões'],
+    ['Élfico','Elfos, meio-elfos'],['Gnômico','Gnomos'],['Goblin','Goblins, hobgoblins, ursogoblins'],['Halfling','Halflings'],
+    ['Jotun','Gigantes, ogros, trolls, ettins, ciclopes'],['Órquico','Orcs, meio-orcs'],['Silvestre','Fadas, centauros, plantas'],['Subterrâneo','Drow, duergares, xulgathes']]],
+  ['Incomuns', [['Abissal','Demônios'],['Aklo','Deros, fadas malignas, monstros de outros mundos'],['Aquan','Criaturas aquáticas, elementais de água'],
+    ['Auran','Criaturas voadoras, elementais do ar'],['Celestial','Anjos'],['Gnoll','Gnolls'],['Ignan','Elementais do fogo'],['Infernal','Diabos'],
+    ['Língua-das-Sombras','Nidaleses, criaturas do Plano das Sombras'],['Necril','Carniçais, mortos-vivos inteligentes'],['Terran','Elementais da terra']]],
+  ['Secreto', [['Druídico','Druidas']]],
+];
+const LANG_INFO = Object.fromEntries(LANGS.flatMap(([, l]) => l));
+const plain = t => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+// a lista fica em state.f.langs (texto JSON) para ir junto no Exportar
+function getLangs(){
+  if (state.f.langs === undefined){
+    // fichas antigas: a caixa de texto "Idiomas" vira pills
+    const old = String(state.f.languages || '').split(/[,;\n]+/).map(t => t.trim()).filter(Boolean);
+    const list = old.map(t => Object.keys(LANG_INFO).find(n => plain(n) === plain(t)) || t);
+    state.f.langs = JSON.stringify(list.length ? [...new Set(list)] : ['Comum']);
+    save();
+  }
+  try { const l = JSON.parse(state.f.langs); return Array.isArray(l) ? l : []; } catch(e) { return []; }
+}
+function setLangs(list){ state.f.langs = JSON.stringify(list); save(); renderLangs(); }
+function renderLangs(){
+  const list = getLangs();
+  const box = document.getElementById('langs');
+  box.replaceChildren(...list.map(name => {
+    const pill = document.createElement('span');
+    pill.className = 'pill';
+    if (LANG_INFO[name]) pill.title = 'Falantes: ' + LANG_INFO[name];
+    pill.append(name);
+    const x = document.createElement('button');
+    x.type = 'button'; x.textContent = '×'; x.dataset.lang = name; x.setAttribute('aria-label', 'Remover ' + name);
+    pill.append(x);
+    return pill;
+  }));
+  const sel = document.getElementById('lang-add');
+  sel.innerHTML = '<option value="">+ Adicionar idioma</option>' + LANGS.map(([grp, l]) =>
+    `<optgroup label="${grp}">` + l.map(([n, who]) => `<option value="${n}"${list.includes(n) ? ' disabled' : ''}>${n} (${who})</option>`).join('') + '</optgroup>').join('')
+    + '<option value="__outro">Outro…</option>';
+  sel.value = '';
+}
+document.getElementById('langs').addEventListener('click', e => {
+  const b = e.target.closest('[data-lang]');
+  if (b) setLangs(getLangs().filter(n => n !== b.dataset.lang));
+});
+document.getElementById('lang-add').addEventListener('change', e => {
+  const v = e.target.value;
+  if (v === '__outro'){ document.getElementById('lang-other').hidden = false; document.getElementById('lang-other-name').focus(); e.target.value = ''; return; }
+  if (v && !getLangs().includes(v)) setLangs([...getLangs(), v]);
+  e.target.value = '';
+});
+function addOtherLang(){
+  const inp = document.getElementById('lang-other-name'), name = inp.value.trim();
+  if (name && !getLangs().some(n => plain(n) === plain(name))) setLangs([...getLangs(), name]);
+  inp.value = ''; document.getElementById('lang-other').hidden = true;
+}
+document.getElementById('lang-other-ok').onclick = addOtherLang;
+document.getElementById('lang-other-name').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); addOtherLang(); } });
 
 // coloca o botão "i" logo depois do número, dentro do mesmo campo
 function decorate(){
