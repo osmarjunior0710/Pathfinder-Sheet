@@ -98,6 +98,7 @@ output{display:block;white-space:nowrap;text-align:center;font-weight:700;backgr
 .profwrap[data-r="0"] .profshow{color:var(--muted)}
 .row .profshow{justify-content:center;padding-right:calc(var(--pad) * 3)}
 /* "Só treinadas" ao lado do título */
+.h-val .info{text-transform:none;letter-spacing:0}
 .only-tr{display:flex;align-items:center;gap:var(--pad);font-size:11px;font-weight:500;text-transform:none;letter-spacing:0;color:var(--muted);cursor:pointer}
 .only-tr input{width:16px;height:16px;margin:0}
 .note{font-size:11px;color:var(--muted);margin:var(--pad) 0 0}
@@ -262,7 +263,6 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
   <section class="wide" data-tab="attr">
     <h2>Atributos</h2>
     <div class="grid g6" id="attrs"></div>
-    <p class="note">Digite o valor do atributo (10, 12, 14…). O modificador é calculado sozinho.</p>
   </section>
 
   <section data-tab="combat">
@@ -321,9 +321,8 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
   </section>
 
   <section data-tab="attr">
-    <h2 class="h-val"><span>Perícias</span><label class="only-tr"><input type="checkbox" data-k="ui.onlyTrained"> Só treinadas</label></h2>
+    <h2 class="h-val"><span>Perícias<button type="button" class="info" data-info="help.skills" aria-label="Como as perícias são calculadas" aria-expanded="false">i</button></span><label class="only-tr"><input type="checkbox" data-k="ui.onlyTrained"> Só treinadas</label></h2>
     <div class="rows" id="skills"></div>
-    <p class="note">— destreinado (+0) · T treinado (+2 + nível) · E especialista (+4 + nível) · M mestre (+6 + nível) · L lendário (+8 + nível)</p>
   </section>
 
   <section data-tab="combat">
@@ -476,7 +475,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
   </section>
 
   <section data-tab="pet">
-    <h2 class="h-val"><span>Perícias</span><label class="only-tr"><input type="checkbox" data-k="ui.cpOnlyTrained"> Só treinadas</label></h2>
+    <h2 class="h-val"><span>Perícias<button type="button" class="info" data-info="help.cpskills" aria-label="Como as perícias são calculadas" aria-expanded="false">i</button></span><label class="only-tr"><input type="checkbox" data-k="ui.cpOnlyTrained"> Só treinadas</label></h2>
     <div class="rows" id="cp-skills"></div>
   </section>
 
@@ -1040,6 +1039,11 @@ function compute(){
   document.getElementById('bulk-warn').hidden = !(bcur > bmax);
 
   computePet(lvl);
+  const profHelp = l => PROF.map((pr, i) => [`${pr[0]} ${pr[1]}`, i === 0 ? '+0' : `+${i*2} + nível = ${sg(i*2 + l)}`]);
+  setInfo('help.skills', 'Proficiência nas perícias', profHelp(lvl), null,
+    'Total = atributo + proficiência + item + outros. A penalidade de teste da armadura entra em Acrobacia, Atletismo, Furtividade e Ladroagem.');
+  setInfo('help.cpskills', 'Proficiência nas perícias do Pet', profHelp(n('cp.level') || lvl), null,
+    'Total = modificador do Pet + proficiência + item + outros. A penalidade da barda entra em Acrobacia, Atletismo, Furtividade e Ladroagem.');
   filterSkills('skills', 'ui.onlyTrained');
   filterSkills('cp-skills', 'ui.cpOnlyTrained');
 
@@ -1139,8 +1143,10 @@ function renderPop(){
     tr.insertCell().textContent = label; tr.insertCell().textContent = val;
     if (val === '+0') tr.className = 'zero';
   });
-  const tot = t.insertRow(); tot.className = 'total';
-  tot.insertCell().textContent = 'Total'; tot.insertCell().textContent = d.total;
+  if (d.total !== null){
+    const tot = t.insertRow(); tot.className = 'total';
+    tot.insertCell().textContent = 'Total'; tot.insertCell().textContent = d.total;
+  }
   pop.append(t);
   if (d.note){ const p = document.createElement('p'); p.textContent = d.note; pop.append(p); }
 }
@@ -1321,7 +1327,7 @@ document.querySelectorAll('main > section[data-tab]').forEach(sec => {
   if (!h.classList.contains('h-val')){
     const t = document.createElement('span'); t.textContent = h.textContent; h.replaceChildren(t); h.classList.add('h-val');
   }
-  const name = h.querySelector('span').textContent.trim();
+  const name = h.querySelector('span').childNodes[0].textContent.trim();
   sec.dataset.sec = sec.dataset.tab + '-' + slug(name);
   const tools = document.createElement('span');
   tools.className = 'sec-tools';
