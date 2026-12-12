@@ -151,8 +151,13 @@ textarea.notes{min-height:0}
 .inbox select{padding-left:2.8rem}
 .strike{border:1px solid var(--line);border-radius:8px;padding:var(--pad);display:grid;gap:var(--pad);margin-bottom:var(--pad)}
 .strike .top{display:grid;grid-template-columns:minmax(0,1fr) 4rem 4.2rem 3rem auto;gap:var(--pad);align-items:end}
-.strike .dmg{display:grid;grid-template-columns:4.5rem 6.5rem 3rem 4.5rem minmax(0,1fr);gap:var(--pad);align-items:end}
-.strike .res{display:flex;flex-wrap:wrap;gap:var(--pad);font-size:13px;background:var(--out);border-radius:6px;padding:var(--pad)}
+.strike .dmg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,.8fr) minmax(0,.9fr);gap:var(--pad);align-items:end}
+.strike .res{display:grid;gap:var(--pad);font-size:13px;background:var(--out);border-radius:6px;padding:var(--pad)}
+.strike .rl{display:grid;grid-template-columns:4.6rem minmax(0,1fr);gap:var(--pad);align-items:baseline}
+.strike .rl .lb{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.strike .atk3 .v{display:inline-flex;flex-wrap:wrap;gap:calc(var(--pad) * 2)}
+.strike .atk3 small{font-size:10px;color:var(--muted);font-weight:400}
+.strike .pill.custom{border-style:dashed}
 .strike .res b{font-size:15px}
 .strike .wpn{margin:0;font-size:11px;color:var(--muted)}
 .strike .wpn .from{color:var(--accent)}
@@ -165,7 +170,6 @@ textarea.notes{min-height:0}
   .row output .info{margin-left:var(--pad)}
   .row .lbl{font-size:13px}
   .strike .top{grid-template-columns:minmax(0,1fr) 4rem 4.2rem}
-  .strike .dmg{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 .coins{grid-template-columns:repeat(4,minmax(0,1fr))}
 .coins .f{text-align:center;font-weight:700;letter-spacing:.06em}
@@ -491,8 +495,9 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
   <section class="wide" data-tab="combat">
     <h2>Ataques</h2>
     <div id="strikes"></div>
-    <button id="add-strike" class="no-print">+ Adicionar ataque</button>
-    <p class="note">Ataque = mod. do atributo + proficiência + item. Mostra os 3 ataques com a penalidade de ataques múltiplos (−5/−10, ou −4/−8 se ágil).</p>
+    <select id="add-strike" class="no-print" aria-label="Adicionar ataque"></select>
+    <datalist id="strike-weapons"></datalist>
+    <p class="note">Ataque = mod. do atributo + proficiência + item. Mostra o 1º, o 2º e o 3º ataque do turno, já com a penalidade de ataques múltiplos (−5/−10, ou −4/−8 se ágil). Uma arma do livro escolhida aqui entra na Mochila.</p>
   </section>
 
   <section data-tab="magic">
@@ -710,7 +715,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
 
 <script>
 // versão desta cópia da ficha; tools/versao.py troca este valor antes de cada commit
-const APP_VERSION = '2026-12-12 20:05:54';
+const APP_VERSION = '2026-12-12 20:27:38';
 const STORE = 'pf2-ficha-v1';
 const ATTRS = ['FOR','DES','CON','INT','SAB','CAR'];
 const ATTR_NAMES = {FOR:'Força',DES:'Destreza',CON:'Constituição',INT:'Inteligência',SAB:'Sabedoria',CAR:'Carisma'};
@@ -771,7 +776,11 @@ function migrateSpell(sp){
     desc: [sp.desc || '', ...extra.map(([k,x]) => `${k}: ${x}`)].filter(Boolean).join('\n'), m:false, s:false, v:false};
   return old;
 }
-function newStrike(name=''){ return {name, attr:'FOR', prof:1, item:0, dice:name==='Punho'?'1d4':'1d6', dmgAttr:'FOR', extra:0, type:name==='Punho'?'C':'', traits:name==='Punho'?'ágil, finesse, não letal, desarmado':'', agile:name==='Punho'}; }
+function newStrike(name=''){
+  return name === 'Punho'
+    ? {name, attr:'FOR', prof:1, item:'', dice:'1d4', dmgAttr:'FOR', extra:'', type:'Cn', traits:'Acuidade, Ágil, Desarmado, Não-letal', weapon:'Punho'}
+    : {name, attr:'FOR', prof:1, item:'', dice:'', dmgAttr:'FOR', extra:'', type:'', traits:''};
+}
 function load(){ try{ const s = JSON.parse(localStorage.getItem(STORE)); return s && s.f ? s : null; }catch(e){ return null; } }
 function save(){ try{ localStorage.setItem(STORE, JSON.stringify(state)); }catch(e){} }
 // pede ao navegador para não apagar os dados salvos sozinho quando faltar espaço
@@ -1039,58 +1048,163 @@ function weaponOf(raw){
   const t = ' ' + normW(itemName(raw)) + ' ';
   return WEAPONS.find(w => new RegExp('[^a-z0-9]' + w.key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + 's?[^a-z0-9]').test(t)) || null;
 }
+// ---------- traços de arma (Livro Básico): pills com explicação; os que mudam números já entram na conta ----------
+// param: 'die' (mortal d8), 'dist' (arremesso 6 m), 'type' (versátil Pf)
+const WEAPON_TRAITS = [
+  ['acuidade','Acuidade',null,'Você pode usar o modificador de Destreza no lugar do de Força nas jogadas de ataque com esta arma corpo a corpo. O dano continua usando Força. A ficha já usa o maior dos dois.'],
+  ['agarrar','Agarrar',null,'Você pode usar esta arma para Agarrar com Atletismo mesmo sem uma mão livre. Usa o alcance da arma e soma o bônus de item dela no teste. Numa falha crítica, pode largar a arma para ter só o efeito de falha.'],
+  ['agil','Ágil',null,'A penalidade de ataques múltiplos com esta arma é −4 no segundo ataque e −8 no terceiro, no lugar de −5 e −10. A ficha já calcula assim.'],
+  ['alcance','Alcance',null,'A arma alcança 3 m em vez de 1,5 m (para criaturas Pequenas e Médias).'],
+  ['amplitude','Amplitude',null,'Se você já atacou outro alvo neste turno, ganha +1 de circunstância no ataque com esta arma.'],
+  ['anexada','Anexada',null,'A arma precisa estar presa a um escudo ou outro item. Ela usa a mão que segura esse item.'],
+  ['aparar','Aparar',null,'Com a arma empunhada, você pode gastar uma ação Interagir para ganhar +1 de circunstância na CA até o começo do seu próximo turno.'],
+  ['apunhaladora','Apunhaladora',null,'Contra um alvo desprevenido, causa +1 de dano de precisão (+2 se a arma tiver runa de potência +3).'],
+  ['arremesso','Arremesso','dist','Você pode arremessar a arma como um ataque à distância, com o incremento de distância indicado. Soma a Força no dano, como uma arma corpo a corpo.'],
+  ['derrubar','Derrubar',null,'Você pode usar esta arma para Derrubar com Atletismo mesmo sem uma mão livre. Usa o alcance da arma e soma o bônus de item dela no teste. Numa falha crítica, pode largar a arma para ter só o efeito de falha.'],
+  ['desarmado','Desarmado',null,'É um ataque desarmado: usa o seu corpo, não pode ser desarmado e conta como desarmado para habilidades que pedem isso.'],
+  ['desarmar','Desarmar',null,'Você pode usar esta arma para Desarmar com Atletismo mesmo sem uma mão livre. Usa o alcance da arma e soma o bônus de item dela no teste. Numa falha crítica, pode largar a arma para ter só o efeito de falha.'],
+  ['duas maos','Duas mãos','die','Empunhada com as duas mãos, o dado de dano da arma muda para o valor indicado. A ficha mostra esse dano numa linha à parte.'],
+  ['empurrar','Empurrar',null,'Você pode usar esta arma para Empurrar com Atletismo mesmo sem uma mão livre. Usa o alcance da arma e soma o bônus de item dela no teste. Numa falha crítica, pode largar a arma para ter só o efeito de falha.'],
+  ['energetica','Energética',null,'No segundo ataque do turno com esta arma, ganha +1 de dano de circunstância por dado de dano; no terceiro em diante, +2 por dado. A ficha já mostra o dano de cada ataque.'],
+  ['fatal','Fatal','die','Num acerto crítico, o dado de dano da arma vira o dado indicado, e você soma mais um dado desse tamanho. A ficha já mostra o dano do crítico.'],
+  ['gemea','Gêmea',null,'Se você já atacou com outra arma gêmea do mesmo tipo neste turno, ganha +1 de dano de circunstância por dado de dano.'],
+  ['justa','Justa','die','Feita para combate montado. Montado, se você se deslocou pelo menos 3 m na ação anterior ao ataque, soma +1 de dano de circunstância por dado. Montado, pode empunhar com uma mão, e o dado de dano vira o indicado.'],
+  ['mao livre','Mão livre',null,'A arma não ocupa a mão: você pode segurar ou usar outras coisas com ela.'],
+  ['monge','Monge',null,'Monges podem usar esta arma com as habilidades de ataques desarmados, como Rajada de Golpes.'],
+  ['mortal','Mortal','die','Num acerto crítico, soma um dado de dano extra do tamanho indicado. A ficha já mostra o dano do crítico.'],
+  ['nao letal','Não-letal',null,'O dano é não letal. Você pode atacar de forma letal com −2 no ataque.'],
+  ['oscilante','Oscilante',null,'Se você errar um ataque com esta arma, ganha +1 de circunstância no próximo ataque com ela neste turno.'],
+  ['propulsiva','Propulsiva',null,'Soma metade do modificador de Força no dano (para baixo), se for positivo; se for negativo, soma ele inteiro. A ficha já usa ½ FOR no dano.'],
+  ['saraivada','Saraivada','dist','A arma é ruim para alvos perto: −2 no ataque contra alvos a até a distância indicada.'],
+  ['versatil','Versátil','type','Você pode causar o tipo de dano indicado no lugar do tipo normal da arma. A ficha mostra os dois tipos.'],
+  ['anao','Anão',null,'Arma da cultura anã. Talentos de familiaridade com armas da ancestralidade dão acesso a ela.'],
+  ['elfo','Elfo',null,'Arma da cultura élfica. Talentos de familiaridade com armas da ancestralidade dão acesso a ela.'],
+  ['gnomo','Gnomo',null,'Arma da cultura gnoma. Talentos de familiaridade com armas da ancestralidade dão acesso a ela.'],
+  ['goblin','Goblin',null,'Arma da cultura goblin. Talentos de familiaridade com armas da ancestralidade dão acesso a ela.'],
+  ['halfling','Halfling',null,'Arma da cultura halfling. Talentos de familiaridade com armas da ancestralidade dão acesso a ela.'],
+  ['orc','Orc',null,'Arma da cultura orc. Talentos de familiaridade com armas da ancestralidade dão acesso a ela.'],
+].map(([key, name, param, text]) => ({key, name, param, text}));
+const OLD_TRAIT_NAMES = {finesse: 'Acuidade'};
+const splitTraits = str => String(str || '').split(',').map(t => t.trim()).filter(Boolean);
+// "mortal d8" → {def: Mortal, arg: 'd8'}
+function traitDef(t){
+  const nt = normW(t);
+  const def = WEAPON_TRAITS.find(d => nt === d.key || nt.startsWith(d.key + ' '));
+  return def ? {def, arg: String(t).trim().slice(def.key.length).trim()} : null;
+}
+// nome bonito para a pill: "mortal d8" → "Mortal d8"
+function traitLabel(t){
+  const d = traitDef(t);
+  return d ? d.def.name + (d.arg ? ' ' + d.arg : '') : String(t).trim();
+}
+const strikeTraits = s => splitTraits(s.traits).map(traitLabel);
+const traitArg = (s, key) => { for (const t of splitTraits(s.traits)){ const d = traitDef(t); if (d && d.def.key === key) return d.arg || true; } return null; };
 const hasTrait = (w, t) => normW(w.traits).split(',').some(x => x.trim().startsWith(t));
+const findWeapon = name => WEAPONS.find(x => x.name === name) || null;
+// card novo a partir de uma arma da tabela
 function weaponStrike(w){
   const ranged = !!w.range, thrown = hasTrait(w, 'arremesso'), finesse = hasTrait(w, 'acuidade');
-  return {attr: ranged || (finesse && mod('DES') > mod('FOR')) ? 'DES' : 'FOR', dice: w.dice, type: w.type, traits: w.traits,
-    dmgAttr: !ranged || thrown ? 'FOR' : hasTrait(w, 'propulsiva') ? 'FOR/2' : '', agile: hasTrait(w, 'agil')};
+  return {attr: ranged || (finesse && mod('DES') > mod('FOR')) ? 'DES' : 'FOR', dice: w.dice, type: w.type,
+    traits: splitTraits(w.traits).map(traitLabel).join(', '),
+    dmgAttr: !ranged || thrown ? 'FOR' : hasTrait(w, 'propulsiva') ? 'FOR/2' : '',
+    prof: String(parseInt(v('wprof.' + WEAPON_CAT[w.cat][0]), 10) || 0), weapon: w.name};
 }
-// cada arma da mochila vira um card de ataque (uma só vez, mesmo com 5 azagaias)
+function makeStrike(w, name){
+  const s = {...newStrike(), name: name || (w ? w.name : ''), item: '', extra: ''};
+  delete s.agile;
+  return w ? Object.assign(s, weaponStrike(w)) : s;
+}
+// os cards ligados à mochila acompanham o item (nome, troca de arma, item apagado)
 function syncGearStrikes(){
-  const before = JSON.stringify(state.strikes), seen = new Set(), want = new Map();
-  for (let i = 1; i <= growCount('gear', ['name', 'bulk'], 1); i++){
-    const raw = state.f[`gear${i}.name`], w = weaponOf(raw);
-    if (!w) continue;
-    const key = normW(itemName(raw)).replace(/s$/, '');
-    if (seen.has(key)) continue;
-    seen.add(key); want.set(i, {w, name: itemName(raw)});
-  }
-  state.strikes = state.strikes.filter(s => s.gear === undefined || want.has(s.gear));
-  want.forEach(({w, name}, i) => {
-    let s = state.strikes.find(x => x.gear === i);
-    if (!s){ s = {...newStrike(), gear: i, item: '', extra: ''}; state.strikes.push(s); }
-    if (s.weapon !== w.name){ Object.assign(s, weaponStrike(w)); s.weapon = w.name; }
-    s.name = name;
+  const before = JSON.stringify(state.strikes);
+  state.strikes = state.strikes.filter(s => s.gear === undefined || String(state.f[`gear${s.gear}.name`] || '').trim());
+  state.strikes.forEach(s => {
+    if (s.gear === undefined) return;
+    const raw = state.f[`gear${s.gear}.name`], w = weaponOf(raw);
+    s.name = itemName(raw);
+    if (w && s.weapon !== w.name) Object.assign(s, weaponStrike(w));
+    if (!w && s.weapon) delete s.weapon;
   });
-  if (JSON.stringify(state.strikes) !== before){ save(); renderStrikes(); }
+  if (JSON.stringify(state.strikes) !== before){ save(); renderStrikes(); compute(); }
+  else renderAddStrike();
+}
+// coloca uma arma na primeira linha vazia da mochila e devolve o número da linha
+function addToGear(w){
+  const i = growCount('gear', ['qty', 'name', 'bulk'], 1);
+  state.f[`gear${i}.name`] = w.name;
+  if (w.bulk && w.bulk !== '—') state.f[`gear${i}.bulk`] = w.bulk;
+  renderGear();
+  return i;
+}
+// lista "Adicionar ataque": primeiro o que está na mochila, depois as armas do livro, por último o card em branco
+function renderAddStrike(){
+  const sel = document.getElementById('add-strike');
+  const isOtherGear = name => findByName(ADV_GEAR, name) || findByName(ARMORS, name) || Object.keys(SHIELDS).some(k => normW(k) === normW(name));
+  const bag = [], seen = new Set(), inBag = new Set();
+  for (let i = 1; i < growCount('gear', ['qty', 'name', 'bulk'], 1); i++){
+    const name = itemName(state.f[`gear${i}.name`]);
+    if (!name) continue;
+    const w = weaponOf(name);
+    if (w) inBag.add(w.name);
+    if (state.strikes.some(s => s.gear === i) || isOtherGear(name) || seen.has(normW(name))) continue;
+    seen.add(normW(name)); bag.push([i, name]);
+  }
+  state.strikes.forEach(s => s.weapon && inBag.add(s.weapon));
+  const book = WEAPONS.filter(w => !inBag.has(w.name)).sort((a, b) => a.name.localeCompare(b.name, 'pt'));
+  const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  sel.innerHTML = '<option value="">+ Adicionar ataque</option>'
+    + (bag.length ? `<optgroup label="Na mochila">${bag.map(([i, name]) => `<option value="g:${i}">${esc(name)}</option>`).join('')}</optgroup>` : '')
+    + `<optgroup label="Armas do livro">${book.map(w => `<option value="w:${esc(w.name)}">${esc(w.name)}</option>`).join('')}</optgroup>`
+    + '<option value="new">✎ Novo ataque em branco</option>';
+  sel.value = '';
 }
 function renderStrikes(){
-  // fichas antigas tinham só a caixinha "+FOR"
-  state.strikes.forEach(s => { if (s.dmgAttr === undefined) s.dmgAttr = s.addAttr === false ? '' : 'FOR'; delete s.addAttr; });
+  // fichas antigas: caixinha "+FOR", caixinha "ágil" e traço "finesse"
+  state.strikes.forEach(s => {
+    if (s.dmgAttr === undefined) s.dmgAttr = s.addAttr === false ? '' : 'FOR';
+    delete s.addAttr;
+    let list = splitTraits(s.traits).map(t => OLD_TRAIT_NAMES[normW(t)] || t);
+    if (s.agile && !list.some(t => normW(t) === 'agil')) list.push('Ágil');
+    delete s.agile;
+    s.traits = list.map(traitLabel).join(', ');
+    if (s.gear === undefined && !s.weapon && normW(s.name) === 'punho') s.weapon = 'Punho';
+  });
   const box = document.getElementById('strikes');
-  box.innerHTML = state.strikes.map((s,i) => { const w = s.gear !== undefined && WEAPONS.find(x => x.name === s.weapon); return `
-    <div class="strike${w ? ' linked' : ''}">
+  box.innerHTML = state.strikes.map((s,i) => { const w = findWeapon(s.weapon), linked = s.gear !== undefined, tl = strikeTraits(s);
+    const has = key => tl.some(t => traitDef(t)?.def.key === key);
+    return `
+    <div class="strike${linked ? ' linked' : ''}">
       <div class="top">
-        <label class="f">Arma / ataque<input data-s="${i}.name" placeholder="Espada longa"${w ? ' readonly title="Vem da Mochila: mude o nome lá"' : ''}></label>
+        <label class="f">Arma / ataque<input data-s="${i}.name" placeholder="Espada longa"${linked ? ' readonly title="Vem da Mochila: mude o nome lá"' : ' list="strike-weapons"'}></label>
         <label class="f">Atributo<select data-s="${i}.attr"><option>FOR</option><option>DES</option>${ATTRS.slice(2).map(a=>`<option>${a}</option>`).join('')}</select></label>
-        ${w ? `<label class="f">Prof.<output data-sout="${i}.prof"></output></label>`
-          : `<label class="f">Prof.<select class="prof" data-s="${i}.prof">${PROF.map((p,j)=>`<option value="${j}" title="${p[1]}">${p[0]} (${p[1]})</option>`).join('')}</select></label>`}
+        <label class="f">Prof.<select class="prof" data-s="${i}.prof">${PROF.map((p,j)=>`<option value="${j}" title="${p[1]}">${p[0]} (${p[1]})</option>`).join('')}</select></label>
         <label class="f">Item<input type="number" data-s="${i}.item"></label>
-        ${w ? '<span class="del" aria-hidden="true"></span>' : `<button class="del" data-del="${i}" title="Remover">✕</button>`}
+        <button class="del" data-del="${i}" title="${linked ? 'Tirar o card (o item fica na mochila)' : 'Remover'}">✕</button>
       </div>
       ${w ? `<p class="wpn">${[WEAPON_CAT[w.cat][1], w.group, w.range && 'Distância ' + w.range, w.reload && 'Recarga ' + w.reload,
-        'Mãos ' + w.hands, 'Volume ' + w.bulk].filter(Boolean).join(' · ')} · <span class="from">da Mochila</span></p>` : ''}
+        'Mãos ' + w.hands, w.bulk && w.bulk !== '—' && 'Volume ' + w.bulk].filter(Boolean).join(' · ')}${linked ? ' · <span class="from">da Mochila</span>' : ''}</p>` : ''}
       <div class="dmg">
         <label class="f">Dano<input data-s="${i}.dice" placeholder="1d8"></label>
         <label class="f">Atrib. no dano<select data-s="${i}.dmgAttr">${DMG_ATTRS.map(([val,txt]) => `<option value="${val}">${txt}</option>`).join('')}</select></label>
         <label class="f">Extra<input type="number" data-s="${i}.extra"></label>
-        <label class="f">Tipo<input data-s="${i}.type" placeholder="C/P/E"></label>
-        <label class="f">Traços<input data-s="${i}.traits"></label>
+        <label class="f">Tipo<input data-s="${i}.type" placeholder="Ct/Pf/Cn"></label>
+      </div>
+      <div class="f">
+        <span>Traços <button type="button" class="info" data-info="s:${i}.traits" aria-label="O que significam os traços" aria-expanded="false"${tl.length ? '' : ' hidden'}>i</button></span>
+        <div class="pills">${tl.map((t, j) => { const d = traitDef(t);
+          return `<span class="pill${d ? '' : ' custom'}"${d ? ` title="${d.def.text.replace(/"/g, '&quot;')}"` : ''}>${t}<button type="button" data-trm="${i}" data-tj="${j}" aria-label="Remover ${t}">×</button></span>`; }).join('')}</div>
+        <select data-tadd="${i}" aria-label="Adicionar traço de arma"><option value="">+ Adicionar traço</option>${WEAPON_TRAITS.filter(d => !has(d.key))
+          .map(d => `<option value="${d.key}">${d.name}${d.param === 'die' ? ' d…' : d.param === 'dist' ? ' … m' : d.param === 'type' ? ' (tipo)' : ''}</option>`).join('')}<option value="__outro">✎ Escrever outro traço…</option></select>
+        <div class="lang-other" data-tother="${i}" hidden>
+          <input data-tname="${i}" placeholder="Nome do traço" aria-label="Nome do traço">
+          <button type="button" class="primary" data-tok="${i}">Adicionar</button>
+        </div>
       </div>
       <div class="res">
-        <label class="chk" style="padding:0"><input type="checkbox" data-s="${i}.agile"> ágil</label>
-        <span>Ataque <b data-sout="${i}.atk"></b></span>
-        <span>Dano <b data-sout="${i}.dmg"></b></span>
+        <div class="rl"><span class="lb">Ataque</span><b class="atk3" data-sout="${i}.atk"></b></div>
+        <div class="rl"><span class="lb">Dano</span><b data-sout="${i}.dmg"></b></div>
+        <div class="rl"><span class="lb">Crítico</span><b data-sout="${i}.crit"></b></div>
+        ${has('duas maos') ? `<div class="rl"><span class="lb">Duas mãos</span><b data-sout="${i}.two"></b></div>` : ''}
       </div>
     </div>`; }).join('');
   decorate();
@@ -1100,6 +1214,16 @@ function renderStrikes(){
     if (el.type === 'checkbox') el.checked = !!val; else el.value = val ?? '';
     if (el.classList.contains('prof')) { el.dataset.r = el.value; syncProf(el); }
   });
+  renderAddStrike();
+}
+function setStrikeTraits(i, list){
+  const s = state.strikes[i], had = traitArg(s, 'propulsiva');
+  s.traits = list.map(traitLabel).join(', ');
+  const now = traitArg(s, 'propulsiva');
+  // propulsiva muda o atributo no dano sozinha
+  if (now && !had && (s.dmgAttr === '' || s.dmgAttr === 'FOR')) s.dmgAttr = 'FOR/2';
+  if (!now && had && s.dmgAttr === 'FOR/2') s.dmgAttr = '';
+  save(); renderStrikes(); compute();
 }
 
 function renderSpells(){
@@ -1421,27 +1545,70 @@ function compute(){
   state.strikes.forEach((s,i) => {
     const atkEl = document.querySelector(`[data-sout="${i}.atk"]`);
     if (!atkEl) return;
-    const w = s.gear !== undefined && WEAPONS.find(x => x.name === s.weapon);
-    const r = w ? (parseInt(v('wprof.' + WEAPON_CAT[w.cat][0]), 10) || 0) : (parseInt(s.prof,10) || 0);
-    if (w){
-      setText(document.querySelector(`[data-sout="${i}.prof"]`), PROF[r][0]);
-      setInfo(`s:${i}.prof`, (s.name || w.name) + ': proficiência', [[WEAPON_CAT[w.cat][1], PROF[r][1]]], null,
-        'Vem do grupo Proficiências (Ataque), pela categoria da arma na tabela do Livro Básico. Se você tem uma proficiência própria para esta arma, ela está anotada em "Outras".');
-    }
-    const m = mod(s.attr), p = prof(r), it = parseInt(s.item,10) || 0;
-    const atk = m + p + it, step = s.agile ? 4 : 5, nm = s.name || 'Ataque';
-    setText(atkEl, [atk, atk-step, atk-2*step].map(sg).join(' / '));
+    const nm = s.name || 'Ataque', r = parseInt(s.prof,10) || 0, p = prof(r), it = parseInt(s.item,10) || 0;
+    // acuidade: usa o maior entre FOR e DES
+    let a = s.attr;
+    const finesse = traitArg(s, 'acuidade');
+    if (finesse && (a === 'FOR' || a === 'DES')) a = mod('DES') > mod('FOR') ? 'DES' : 'FOR';
+    const m = mod(a), atk = m + p + it, agile = !!traitArg(s, 'agil'), step = agile ? 4 : 5;
+    const atks = [atk, atk - step, atk - 2*step];
+    const av = atkEl.querySelector('.v') || atkEl;
+    av.innerHTML = atks.map((x, k) => `<span><small>${k+1}º</small> ${sg(x)}</span>`).join('');
+    const notes = [];
+    if (finesse && a !== s.attr) notes.push(`Acuidade: usa ${a} porque é maior que ${s.attr}.`);
+    const volley = traitArg(s, 'saraivada');
+    if (volley) notes.push(`Saraivada: −2 contra alvos a até ${volley === true ? 'a distância do traço' : volley}.`);
+    if (traitArg(s, 'amplitude')) notes.push('Amplitude: +1 se você já atacou outro alvo neste turno.');
+    if (traitArg(s, 'oscilante')) notes.push('Oscilante: +1 no próximo ataque com ela neste turno depois de errar.');
     setInfo('s:'+i+'.atk', nm + ': ataque',
-      [[attrLabel(s.attr), sg(m)], [profLabel(r), sg(p)], ['Bônus de item', sg(it)]], sg(atk),
-      `2º ataque no turno: ${sg(atk-step)} (−${step}). 3º em diante: ${sg(atk-2*step)} (−${2*step}).` + (s.agile ? ' Arma ágil.' : ''));
+      [[attrLabel(a) + (a !== s.attr ? ' (acuidade)' : ''), sg(m)], [profLabel(r), sg(p)], ['Bônus de item', sg(it)]], sg(atk),
+      `1º ataque no turno: ${sg(atks[0])}. 2º: ${sg(atks[1])} (−${step}). 3º em diante: ${sg(atks[2])} (−${2*step})` + (agile ? ', porque a arma é ágil.' : '.')
+      + (notes.length ? ' ' + notes.join(' ') : ''));
+
+    // dano
     const da = s.dmgAttr || '', fm = dmgAttrBonus(da), de = parseInt(s.extra,10) || 0, bonus = fm + de;
-    const dtxt = (s.dice || '—') + (bonus ? (bonus > 0 ? '+' : '') + bonus : '') + (s.type ? ' ' + s.type : '');
+    const dice = String(s.dice || '').trim(), dm = /^(\d*)d(\d+)$/i.exec(dice), nd = dm ? (parseInt(dm[1], 10) || 1) : 0;
+    const plus = b => b ? (b > 0 ? '+' : '') + b : '';
+    const dmgStr = (dc, b) => (dc || '—') + plus(b);
+    const vers = traitArg(s, 'versatil'), typ = (s.type || '') + (vers && vers !== true ? ' ou ' + vers : '');
+    const forceful = traitArg(s, 'energetica');
+    let dtxt = dmgStr(dice, bonus) + (typ ? ' ' + typ : '');
+    if (forceful && nd) dtxt += ` · 2º ${dmgStr(dice, bonus + nd)} · 3º ${dmgStr(dice, bonus + 2*nd)}`;
     setText(document.querySelector(`[data-sout="${i}.dmg"]`), dtxt);
-    const dp = [['Dados da arma', s.dice || '—']];
+    const dp = [['Dados da arma', dice || '—']];
     if (da === 'FOR/2') dp.push([`Metade da Força (${sg(mod('FOR'))}, propulsiva)`, sg(fm)]);
     else if (da) dp.push([attrLabel(da), sg(fm)]);
     dp.push(['Dano extra', sg(de)]);
-    setInfo('s:'+i+'.dmg', nm + ': dano', dp, dtxt, da ? '' : 'Nenhum atributo está somando no dano.');
+    const dnotes = [];
+    if (!da) dnotes.push('Nenhum atributo está somando no dano.');
+    if (forceful) dnotes.push(`Energética: +${nd} no 2º ataque do turno e +${2*nd} do 3º em diante (1 por dado).`);
+    if (vers) dnotes.push(`Versátil: pode causar ${vers === true ? 'outro tipo' : vers} no lugar de ${s.type || 'o tipo normal'}.`);
+    if (traitArg(s, 'apunhaladora')) dnotes.push('Apunhaladora: +1 de dano de precisão contra alvo desprevenido.');
+    if (traitArg(s, 'gemea')) dnotes.push(`Gêmea: +${nd} se você já atacou com a outra arma gêmea neste turno.`);
+    const joust = traitArg(s, 'justa');
+    if (joust) dnotes.push(`Justa: montado, depois de se deslocar 3 m ou mais, +${nd} no dano. Montado, com uma mão, o dado vira ${joust === true ? 'o do traço' : joust}.`);
+    setInfo('s:'+i+'.dmg', nm + ': dano', dp, dmgStr(dice, bonus) + (typ ? ' ' + typ : ''), dnotes.join(' '));
+
+    // crítico: dobra o dano; fatal troca o dado e soma mais um; mortal soma um dado extra
+    const fatal = traitArg(s, 'fatal'), deadly = traitArg(s, 'mortal');
+    const fdie = fatal && fatal !== true ? fatal.toLowerCase() : '';
+    const cdice = dm && fdie ? (dm[1] || '1') + fdie : dice;
+    let ctxt = dice ? `2×(${dmgStr(cdice, bonus)})` : '—';
+    const cparts = [['Dano normal dobrado', dice ? `2×(${dmgStr(dice, bonus)})` : '—']];
+    if (dice && fdie){ ctxt += '+1' + fdie; cparts.push([`Fatal: o dado vira ${fdie} e soma mais um`, '+1' + fdie]); }
+    if (dice && deadly && deadly !== true){ ctxt += '+1' + deadly.toLowerCase(); cparts.push(['Mortal: dado extra', '+1' + deadly.toLowerCase()]); }
+    setText(document.querySelector(`[data-sout="${i}.crit"]`), ctxt + (dice && typ ? ' ' + typ : ''));
+    setInfo('s:'+i+'.crit', nm + ': acerto crítico', cparts, ctxt,
+      'Acerto crítico: o ataque passa a CA por 10 ou mais, ou tira 20 natural e acerta.');
+
+    const two = traitArg(s, 'duas maos'), twoEl = document.querySelector(`[data-sout="${i}.two"]`);
+    if (twoEl){
+      const tdie = two && two !== true ? two.toLowerCase() : '', tdice = dm && tdie ? (dm[1] || '1') + tdie : dice;
+      setText(twoEl, dmgStr(tdice, bonus) + (typ ? ' ' + typ : ''));
+      setInfo('s:'+i+'.two', nm + ': com duas mãos', [['Dado com duas mãos', tdie || '—']], dmgStr(tdice, bonus), 'Vale quando você empunha a arma com as duas mãos.');
+    }
+    const tl = strikeTraits(s);
+    setInfo('s:'+i+'.traits', nm + ': traços', [], null, '', tl.map(t => { const d = traitDef(t); return [t, d ? d.def.text : 'Traço escrito à mão (a ficha não conhece).']; }));
   });
 
   // armadura e escudo da aba Combate entram na mochila sozinhos (se já não estiverem escritos lá)
@@ -1990,7 +2157,70 @@ document.getElementById('add-spell').onclick = () => {
   const last = document.querySelector(`[data-p="${state.spells.length - 1}.name"]`);
   if (last) last.focus();
 };
-document.getElementById('add-strike').onclick = () => { state.strikes.push(newStrike()); save(); renderStrikes(); compute(); };
+document.getElementById('strike-weapons').innerHTML = WEAPONS.map(w => w.name).sort((a, b) => a.localeCompare(b, 'pt')).map(n => `<option value="${n}">`).join('');
+document.getElementById('add-strike').addEventListener('change', e => {
+  const val = e.target.value;
+  e.target.value = '';
+  if (!val) return;
+  let s;
+  if (val === 'new') s = makeStrike(null, '');
+  else if (val.startsWith('g:')){
+    const i = +val.slice(2), raw = state.f[`gear${i}.name`];
+    s = makeStrike(weaponOf(raw), itemName(raw)); s.gear = i;
+  } else {
+    const w = findWeapon(val.slice(2));
+    s = makeStrike(w, w.name);
+    if (w.cat !== 'd') s.gear = addToGear(w);   // ataque desarmado não vai para a mochila
+  }
+  state.strikes.push(s); save(); renderStrikes(); compute();
+  const card = document.querySelectorAll('#strikes .strike')[state.strikes.length - 1];
+  if (card){ card.scrollIntoView({block: 'nearest'}); if (val === 'new') card.querySelector('[data-s$=".name"]').focus(); }
+});
+// traços de arma: tirar, adicionar da lista, escrever outro
+const strikesBox = document.getElementById('strikes');
+strikesBox.addEventListener('click', e => {
+  const rm = e.target.closest('[data-trm]');
+  if (rm){ const i = +rm.dataset.trm, list = strikeTraits(state.strikes[i]); list.splice(+rm.dataset.tj, 1); setStrikeTraits(i, list); return; }
+  const ok = e.target.closest('[data-tok]');
+  if (ok) addStrikeTraitText(+ok.dataset.tok);
+});
+function addStrikeTraitText(i){
+  const inp = strikesBox.querySelector(`[data-tname="${i}"]`), name = inp.value.trim().replace(/,/g, ' ');
+  const list = strikeTraits(state.strikes[i]);
+  if (name && !list.some(t => normW(t) === normW(name))) setStrikeTraits(i, [...list, name]);
+  else strikesBox.querySelector(`[data-tother="${i}"]`).hidden = true;
+}
+strikesBox.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.dataset.tname !== undefined){ e.preventDefault(); addStrikeTraitText(+e.target.dataset.tname); }
+});
+strikesBox.addEventListener('change', e => {
+  const el = e.target;
+  if (el.dataset.tadd !== undefined){
+    const i = +el.dataset.tadd, key = el.value;
+    el.value = '';
+    if (!key) return;
+    const def = WEAPON_TRAITS.find(d => d.key === key);
+    if (key === '__outro' || def.param){
+      // traço com valor (mortal d8, arremesso 6 m, versátil Pf): abre a caixa já com o começo escrito
+      const box = strikesBox.querySelector(`[data-tother="${i}"]`), inp = box.querySelector('input');
+      box.hidden = false;
+      inp.value = def ? def.name + (def.param === 'die' ? ' d' : ' ') : '';
+      inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length);
+      return;
+    }
+    setStrikeTraits(i, [...strikeTraits(state.strikes[i]), def.name]);
+    return;
+  }
+  // nome de uma arma do livro num card em branco: preenche o card e põe a arma na mochila
+  const m = /^(\d+)\.name$/.exec(el.dataset.s || '');
+  if (m){
+    const i = +m[1], s = state.strikes[i], w = weaponOf(el.value);
+    if (!w || s.gear !== undefined || s.weapon === w.name) return;
+    Object.assign(s, weaponStrike(w), {name: itemName(el.value)});
+    if (w.cat !== 'd') s.gear = addToGear(w);
+    save(); renderStrikes(); compute();
+  }
+});
 // pede um segundo clique em vez de confirm()
 function armed(btn, label){
   if (btn.classList.contains('armed')) return true;
