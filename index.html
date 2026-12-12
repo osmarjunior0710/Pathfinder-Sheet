@@ -150,32 +150,55 @@ textarea.notes{min-height:0}
 .inbox span{position:absolute;left:var(--pad);top:50%;transform:translateY(-50%);font-size:11px;color:var(--muted);pointer-events:none}
 .inbox select{padding-left:2.8rem}
 .strike{border:1px solid var(--line);border-radius:8px;padding:var(--pad);display:grid;gap:var(--pad);margin-bottom:var(--pad)}
-.strike .top{display:grid;grid-template-columns:minmax(0,1fr) 4rem 4.2rem 3rem auto;gap:var(--pad);align-items:end}
-.strike .dmg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,.8fr) minmax(0,.9fr);gap:var(--pad);align-items:end}
-.strike .res{display:grid;gap:var(--pad);font-size:13px;background:var(--out);border-radius:6px;padding:var(--pad)}
-.strike .rl{display:grid;grid-template-columns:4.6rem minmax(0,1fr);gap:var(--pad);align-items:baseline}
-.strike .rl .lb{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
-.strike .atk3 .v{display:inline-flex;flex-wrap:wrap;gap:calc(var(--pad) * 2)}
+/* card de ataque: em cima o que se usa na mesa; os campos ficam no Editar */
+.strike .s-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--pad)}
+.strike .s-title{display:flex;flex-direction:column;min-width:0}
+.strike .s-name{font-size:16px;overflow-wrap:anywhere}
+.strike .s-meta{font-size:11px;color:var(--muted)}
+.strike .res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--pad);background:var(--out);border-radius:6px;padding:var(--pad)}
+.strike .rl{display:flex;flex-direction:column;min-width:0}
+.strike .rl.atk{grid-column:1/-1}
+.strike .rl .lb{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.06em}
+.strike .res b{font-size:16px}
+.strike .atk3 .v{display:inline-flex;flex-wrap:wrap;gap:calc(var(--pad) * 3);font-size:20px}
 .strike .atk3 small{font-size:10px;color:var(--muted);font-weight:400}
-.strike .pill.custom{border-style:dashed}
-.strike .ammo{display:grid;grid-template-columns:minmax(0,1fr) 2.8rem 2.8rem;gap:var(--pad);align-items:end}
-.strike .ammo > button{font-size:18px;font-weight:700;padding:var(--pad) 0}
-.strike .ammo.empty select{color:var(--bad);border-color:var(--bad)}
-.strike .ammo.thrown{grid-template-columns:minmax(0,1fr)}
-.strike .ammo .stepper input{text-align:center;font-weight:700}
-.strike .ammo.empty .stepper input{color:var(--bad);border-color:var(--bad)}
-.strike .res b{font-size:15px}
-.strike .wpn{margin:0;font-size:11px;color:var(--muted)}
-.strike .wpn .from{color:var(--accent)}
-.strike.linked input[readonly]{background:transparent;border-color:transparent;font-weight:700;padding-left:0}
-.strike output{display:flex;align-items:center;justify-content:center}
+.strike .s-traits{display:flex;flex-wrap:wrap;align-items:center;gap:var(--pad)}
+.strike .tag{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 calc(var(--pad) * 1.5);line-height:20px}
+.strike .tag.custom,.strike .pill.custom{border-style:dashed}
+.strike .ammo{display:grid;grid-template-columns:minmax(0,1fr) 2.8rem 2.8rem;gap:var(--pad);align-items:stretch}
+.strike .ammo.thrown{grid-template-columns:auto 2.8rem 4rem 2.8rem;align-items:center}
+.strike .ammo .cap{font-size:11px;color:var(--muted)}
+/* − e + com a mesma altura do campo de munição */
+.strike .ammo > button{font-size:16px;font-weight:700;line-height:1;padding:0;align-self:stretch}
+.strike .ammo input{text-align:center;font-weight:700}
+.strike .ammo.empty select,.strike .ammo.empty input{color:var(--bad);border-color:var(--bad)}
+.strike .s-edit summary{cursor:pointer;font-size:12px;color:var(--accent);padding:var(--pad) 0;list-style:none;display:inline-flex;align-items:center;gap:var(--pad)}
+.strike .s-edit summary::-webkit-details-marker{display:none}
+.strike .s-edit summary::before{content:"✎"}
+.strike .s-edit[open] summary{color:var(--muted)}
+.strike .s-edit[open] summary::after{content:"(fechar)"}
+.strike .s-form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--pad);align-items:end;border-top:1px solid var(--line);padding-top:var(--pad)}
+.strike .s-form .wide{grid-column:1/-1}
+.strike .s-form .note{margin:0}
+.strike.linked input[readonly]{color:var(--muted)}
+@media (max-width:520px){ .strike .s-form{grid-template-columns:repeat(2,minmax(0,1fr))} }
 .chk{display:flex;align-items:center;gap:var(--pad);font-size:11px;color:var(--muted);white-space:nowrap;padding-bottom:var(--pad)}
 .del{padding:var(--pad);color:var(--muted)}
+.card-foot{display:flex;justify-content:flex-end;gap:var(--pad)}
+.remove{color:#fff;background:var(--bad);border-color:var(--bad);font-weight:700;padding:var(--pad) calc(var(--pad) * 3)}
+.remove:hover{filter:brightness(1.1)}
+.strike .name-cap{display:flex;align-items:center;justify-content:space-between;gap:var(--pad)}
+/* alfinete do card: mesmo jeito do alfinete dos grupos */
+.strike .spin{padding:0;width:20px;height:16px;display:flex;align-items:center;justify-content:center;color:var(--muted);background:transparent;border-color:transparent}
+.strike .spin svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.strike .spin[aria-pressed="true"]{color:var(--accent)}
+.strike .spin[aria-pressed="true"] svg{fill:currentColor}
+/* na aba Favoritos, o grupo Ataques mostra só os cards fixados */
+body.fav-mode #strikes .strike:not(.faved),body.fav-mode #add-strike,body.fav-mode [data-sec="combat-ataques"] > .note{display:none}
 @media (max-width:520px){
   .row{grid-template-columns:minmax(0,1fr) 2rem 2.7rem 2.1rem 2.1rem 3.3rem;gap:var(--pad)}
   .row output .info{margin-left:var(--pad)}
   .row .lbl{font-size:13px}
-  .strike .top{grid-template-columns:minmax(0,1fr) 4rem 4.2rem}
 }
 .coins{grid-template-columns:repeat(4,minmax(0,1fr))}
 .coins .f{text-align:center;font-weight:700;letter-spacing:.06em}
@@ -725,7 +748,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
 
 <script>
 // versão desta cópia da ficha; tools/versao.py troca este valor antes de cada commit
-const APP_VERSION = '2026-12-12 23:10:32';
+const APP_VERSION = '2026-12-12 23:28:19';
 const STORE = 'pf2-ficha-v1';
 const ATTRS = ['FOR','DES','CON','INT','SAB','CAR'];
 const ATTR_NAMES = {FOR:'Força',DES:'Destreza',CON:'Constituição',INT:'Inteligência',SAB:'Sabedoria',CAR:'Carisma'};
@@ -1057,6 +1080,7 @@ function itemName(raw){
   return String(raw || '').replace(/^\s*\d+\s*[x×]?\s+|^\s*\d+\s*[x×]/i, '').replace(/\s*[x×]\s*\d+\s*$/i, '').replace(/\s*\(\s*\d+\s*\)\s*$/, '').trim();
 }
 function weaponOf(raw){
+  if (ammoKind(itemName(raw))) return null;   // munição não é arma ("Dardos de zarabatana" não é Dardo)
   const t = ' ' + normW(itemName(raw)) + ' ';
   return WEAPONS.find(w => new RegExp('[^a-z0-9]' + w.key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + 's?[^a-z0-9]').test(t)) || null;
 }
@@ -1112,6 +1136,14 @@ function traitLabel(t){
 const strikeTraits = s => splitTraits(s.traits).map(traitLabel);
 const traitArg = (s, key) => { for (const t of splitTraits(s.traits)){ const d = traitDef(t); if (d && d.def.key === key) return d.arg || true; } return null; };
 const hasTrait = (w, t) => normW(w.traits).split(',').some(x => x.trim().startsWith(t));
+// ataques fixados nos favoritos, um por um (fica no aparelho, como os outros favoritos)
+const FAV_STRIKES_KEY = 'pf2-ficha-v1-favoritos-ataques';
+let favStrikes = null;   // null = nunca usado neste aparelho
+try { favStrikes = JSON.parse(localStorage.getItem(FAV_STRIKES_KEY)); } catch(e) { favStrikes = null; }
+const saveFavStrikes = () => { try { localStorage.setItem(FAV_STRIKES_KEY, JSON.stringify(favStrikes || [])); } catch(e) {} };
+const newStrikeId = () => 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const openStrikes = new Set();   // cards com o Editar aberto (só nesta sessão)
+const STRIKE_PIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 4 3v2H6v-2l4-3z"/><path d="M12 14v7"/></svg>';
 // munição da Tabela 6-8: cada 10 pesam L
 const AMMO = [[/\bflechas?\b/,'Flechas'],[/\bvirotes?\b/,'Virotes'],[/\bbalas?\b/,'Balas de funda'],[/\bdardos? de zarabatana\b/,'Dardos de zarabatana']];
 const ammoKind = name => { const t = normW(name); return (AMMO.find(([re]) => re.test(t)) || [])[1] || ''; };
@@ -1147,7 +1179,7 @@ function weaponStrike(w){
   };
 }
 function makeStrike(w, name){
-  const s = {...newStrike(), name: name || (w ? w.name : ''), item: '', extra: ''};
+  const s = {...newStrike(), name: name || (w ? w.name : ''), item: '', extra: '', id: newStrikeId()};
   delete s.agile;
   return w ? Object.assign(s, weaponStrike(w)) : s;
 }
@@ -1178,7 +1210,7 @@ function addToGear(w){
 // lista "Adicionar ataque": primeiro o que está na mochila, depois as armas do livro, por último o card em branco
 function renderAddStrike(){
   const sel = document.getElementById('add-strike');
-  const isOtherGear = name => findByName(ADV_GEAR, name) || findByName(ARMORS, name) || Object.keys(SHIELDS).some(k => normW(k) === normW(name));
+  const isOtherGear = name => ammoKind(name) || findByName(ADV_GEAR, name) || findByName(ARMORS, name) || Object.keys(SHIELDS).some(k => normW(k) === normW(name));
   const bag = [], seen = new Set(), inBag = new Set();
   for (let i = 1; i < growCount('gear', ['qty', 'name', 'bulk'], 1); i++){
     const name = itemName(state.f[`gear${i}.name`]);
@@ -1207,6 +1239,7 @@ function renderStrikes(){
     delete s.agile;
     s.traits = list.map(traitLabel).join(', ');
     if (s.gear === undefined && !s.weapon && normW(s.name) === 'punho') s.weapon = 'Punho';
+    if (!s.id) s.id = newStrikeId();
     const w0 = findWeapon(s.weapon);
     // a primeira versão guardava a munição no card: passa para uma linha da mochila
     if (s.ammoName !== undefined){
@@ -1226,54 +1259,65 @@ function renderStrikes(){
   });
   const box = document.getElementById('strikes');
   box.innerHTML = state.strikes.map((s,i) => { const w = findWeapon(s.weapon), linked = s.gear !== undefined, tl = strikeTraits(s);
-    const has = key => tl.some(t => traitDef(t)?.def.key === key);
+    const has = key => tl.some(t => traitDef(t)?.def.key === key), faved = (favStrikes || []).includes(s.id);
+    const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+    const meta = w ? [WEAPON_CAT[w.cat][1], w.group, w.range && w.range, w.reload && w.reload !== '—' && 'recarga ' + w.reload,
+      (w.hands === '1' ? '1 mão' : w.hands + ' mãos')].filter(Boolean).join(' · ') : '';
     return `
-    <div class="strike${linked ? ' linked' : ''}">
-      <div class="top">
-        <label class="f">Arma / ataque<input data-s="${i}.name" placeholder="Espada longa"${linked ? ' readonly title="Vem da Mochila: mude o nome lá"' : ' list="strike-weapons"'}></label>
-        <label class="f">Atributo<select data-s="${i}.attr"><option>FOR</option><option>DES</option>${ATTRS.slice(2).map(a=>`<option>${a}</option>`).join('')}</select></label>
-        <label class="f">Prof.<select class="prof" data-s="${i}.prof">${PROF.map((p,j)=>`<option value="${j}" title="${p[1]}">${p[0]} (${p[1]})</option>`).join('')}</select></label>
-        <label class="f">Item<input type="number" data-s="${i}.item"></label>
-        <button class="del" data-del="${i}" title="${linked ? 'Tirar o card (o item fica na mochila)' : 'Remover'}">✕</button>
+    <div class="strike${linked ? ' linked' : ''}${faved ? ' faved' : ''}" data-sid="${s.id}">
+      <div class="s-head">
+        <div class="s-title"><b class="s-name">${esc(s.name || 'Novo ataque')}</b>${meta ? `<span class="s-meta">${meta}</span>` : ''}</div>
+        <button type="button" class="spin" data-spin="${s.id}" aria-pressed="${faved}" aria-label="Fixar ${esc(s.name || 'ataque')} nos favoritos" title="${faved ? 'Tirar dos favoritos' : 'Fixar nos favoritos'}">${STRIKE_PIN}</button>
       </div>
-      ${w ? `<p class="wpn">${[WEAPON_CAT[w.cat][1], w.group, w.range && 'Distância ' + w.range, w.reload && 'Recarga ' + w.reload,
-        'Mãos ' + w.hands, w.bulk && w.bulk !== '—' && 'Volume ' + w.bulk].filter(Boolean).join(' · ')}${linked ? ' · <span class="from">da Mochila</span>' : ''}</p>` : ''}
-      <div class="dmg">
-        <label class="f">Dano<input data-s="${i}.dice" placeholder="1d8"></label>
-        <label class="f">Atrib. no dano<select data-s="${i}.dmgAttr">${DMG_ATTRS.map(([val,txt]) => `<option value="${val}">${txt}</option>`).join('')}</select></label>
-        <label class="f">Extra<input type="number" data-s="${i}.extra"></label>
-        <label class="f">Tipo<input data-s="${i}.type" placeholder="Ct/Pf/Cn"></label>
-      </div>
-      <div class="f">
-        <span>Traços <button type="button" class="info" data-info="s:${i}.traits" aria-label="O que significam os traços" aria-expanded="false"${tl.length ? '' : ' hidden'}>i</button></span>
-        <div class="pills">${tl.map((t, j) => { const d = traitDef(t);
-          return `<span class="pill${d ? '' : ' custom'}"${d ? ` title="${d.def.text.replace(/"/g, '&quot;')}"` : ''}>${t}<button type="button" data-trm="${i}" data-tj="${j}" aria-label="Remover ${t}">×</button></span>`; }).join('')}</div>
-        <select data-tadd="${i}" aria-label="Adicionar traço de arma"><option value="">+ Adicionar traço</option>${WEAPON_TRAITS.filter(d => !has(d.key))
-          .map(d => `<option value="${d.key}">${d.name}${d.param === 'die' ? ' d…' : d.param === 'dist' ? ' … m' : d.param === 'type' ? ' (tipo)' : ''}</option>`).join('')}<option value="__outro">✎ Escrever outro traço…</option></select>
-        <div class="lang-other" data-tother="${i}" hidden>
-          <input data-tname="${i}" placeholder="Nome do traço" aria-label="Nome do traço">
-          <button type="button" class="primary" data-tok="${i}">Adicionar</button>
-        </div>
-      </div>
-      ${ammoFor(w) ? (() => { const rows = ammoRows(), sel = s.ammoGear;
-        return `<div class="ammo">
-        <label class="f">Munição<select data-s="${i}.ammoGear"><option value="">${rows.length ? '—' : 'Nenhuma munição na mochila'}</option>${rows.map(([gi, name, q]) =>
-          `<option value="${gi}">${name.replace(/</g, '&lt;')} (${q})</option>`).join('')}</select></label>
-        <button type="button" data-gq="${sel ?? ''}" data-d="-1" aria-label="Gastar uma"${sel === undefined ? ' disabled' : ''}>−</button>
-        <button type="button" data-gq="${sel ?? ''}" data-d="1" aria-label="Mais uma"${sel === undefined ? ' disabled' : ''}>+</button>
-      </div>`; })() : ''}
-      ${linked && has('arremesso') && !ammoFor(w) ? `<div class="ammo thrown">
-        <div class="f"><span>Na mochila (arremessar gasta)</span><div class="stepper">
-          <button type="button" data-gq="${s.gear}" data-d="-1" aria-label="Arremessou uma">−</button>
-          <input type="number" min="0" inputmode="numeric" data-k="gear${s.gear}.qty" placeholder="1" aria-label="Quantidade na mochila">
-          <button type="button" data-gq="${s.gear}" data-d="1" aria-label="Pegou de volta">+</button></div></div>
-      </div>` : ''}
       <div class="res">
-        <div class="rl"><span class="lb">Ataque</span><b class="atk3" data-sout="${i}.atk"></b></div>
+        <div class="rl atk"><span class="lb">Ataque</span><b class="atk3" data-sout="${i}.atk"></b></div>
         <div class="rl"><span class="lb">Dano</span><b data-sout="${i}.dmg"></b></div>
         <div class="rl"><span class="lb">Crítico</span><b data-sout="${i}.crit"></b></div>
         ${has('duas maos') ? `<div class="rl"><span class="lb">Duas mãos</span><b data-sout="${i}.two"></b></div>` : ''}
       </div>
+      ${tl.length ? `<div class="s-traits">${tl.map(t => `<span class="tag${traitDef(t) ? '' : ' custom'}">${esc(t)}</span>`).join('')}<button type="button" class="info" data-info="s:${i}.traits" aria-label="O que significam os traços" aria-expanded="false">i</button></div>` : ''}
+      ${ammoFor(w) ? (() => { const rows = ammoRows(), sel = s.ammoGear;
+        return `<div class="ammo">
+        <select id="ammo-${i}" data-s="${i}.ammoGear" aria-label="Munição"><option value="">${rows.length ? 'Munição: —' : 'Nenhuma munição na mochila'}</option>${rows.map(([gi, name, q]) =>
+          `<option value="${gi}">${esc(name)} (${q})</option>`).join('')}</select>
+        <button type="button" data-gq="${sel ?? ''}" data-d="-1" aria-label="Gastar uma"${sel === undefined ? ' disabled' : ''}>−</button>
+        <button type="button" data-gq="${sel ?? ''}" data-d="1" aria-label="Mais uma"${sel === undefined ? ' disabled' : ''}>+</button>
+      </div>`; })() : ''}
+      ${linked && has('arremesso') && !ammoFor(w) ? `<div class="ammo thrown">
+        <span class="cap">Na mochila</span>
+        <button type="button" data-gq="${s.gear}" data-d="-1" aria-label="Arremessou uma">−</button>
+        <input type="number" min="0" inputmode="numeric" data-k="gear${s.gear}.qty" placeholder="1" aria-label="Quantidade na mochila">
+        <button type="button" data-gq="${s.gear}" data-d="1" aria-label="Pegou de volta">+</button>
+      </div>` : ''}
+      <details class="s-edit" data-sedit="${s.id}"${openStrikes.has(s.id) ? ' open' : ''}>
+        <summary>Editar</summary>
+        <div class="s-form">
+          <label class="f wide">Nome<input id="sname-${i}" data-s="${i}.name" placeholder="Espada longa"${linked ? ' readonly title="Vem da Mochila: mude o nome lá"' : ' list="strike-weapons"'}></label>
+          ${linked ? '<p class="note wide">O nome vem da Mochila: mude lá.</p>' : ''}
+          <label class="f">Atributo<select data-s="${i}.attr"><option>FOR</option><option>DES</option>${ATTRS.slice(2).map(a=>`<option>${a}</option>`).join('')}</select></label>
+          <label class="f">Proficiência<select class="prof" data-s="${i}.prof">${PROF.map((p,j)=>`<option value="${j}" title="${p[1]}">${p[0]} (${p[1]})</option>`).join('')}</select></label>
+          <label class="f">Bônus de item<input type="number" data-s="${i}.item" placeholder="0"></label>
+          <label class="f">Dados de dano<input data-s="${i}.dice" placeholder="1d8"></label>
+          <label class="f">Atributo no dano<select data-s="${i}.dmgAttr">${DMG_ATTRS.map(([val,txt]) => `<option value="${val}">${txt}</option>`).join('')}</select></label>
+          <label class="f">Dano extra<input type="number" data-s="${i}.extra" placeholder="0"></label>
+          <label class="f">Tipo de dano<input data-s="${i}.type" placeholder="Ct/Pf/Cn"></label>
+          <div class="f wide">
+            <span>Traços</span>
+            ${tl.length ? `<div class="pills">${tl.map((t, j) => { const d = traitDef(t);
+              return `<span class="pill${d ? '' : ' custom'}"${d ? ` title="${esc(d.def.text)}"` : ''}>${esc(t)}<button type="button" data-trm="${i}" data-tj="${j}" aria-label="Remover ${esc(t)}">×</button></span>`; }).join('')}</div>` : ''}
+            <select data-tadd="${i}" aria-label="Adicionar traço de arma"><option value="">+ Adicionar traço</option>${WEAPON_TRAITS.filter(d => !has(d.key))
+              .map(d => `<option value="${d.key}">${d.name}${d.param === 'die' ? ' d…' : d.param === 'dist' ? ' … m' : d.param === 'type' ? ' (tipo)' : ''}</option>`).join('')}<option value="__outro">✎ Escrever outro traço…</option></select>
+            <div class="lang-other" data-tother="${i}" hidden>
+              <input data-tname="${i}" placeholder="Nome do traço" aria-label="Nome do traço">
+              <button type="button" class="primary" data-tok="${i}">Adicionar</button>
+            </div>
+          </div>
+          <div class="card-foot wide">
+            ${w && w.bulk && w.bulk !== '—' ? `<span class="s-meta">Volume ${w.bulk}${linked ? ' · da Mochila' : ''}</span>` : '<span></span>'}
+            <button type="button" class="remove" data-del="${i}" title="${linked ? 'Tira o card; o item continua na mochila' : 'Apaga este ataque'}">Remover</button>
+          </div>
+        </div>
+      </details>
     </div>`; }).join('');
   decorate();
   box.querySelectorAll('[data-k]').forEach(fillEl);
@@ -1628,6 +1672,8 @@ function compute(){
   state.strikes.forEach((s,i) => {
     const atkEl = document.querySelector(`[data-sout="${i}.atk"]`);
     if (!atkEl) return;
+    const nameEl = atkEl.closest('.strike').querySelector('.s-name');
+    if (nameEl) nameEl.textContent = s.name || 'Novo ataque';
     const nm = s.name || 'Ataque', r = parseInt(s.prof,10) || 0, p = prof(r), it = parseInt(s.item,10) || 0;
     // acuidade: usa o maior entre FOR e DES
     let a = s.attr;
@@ -2241,7 +2287,7 @@ document.getElementById('strikes').addEventListener('click', e => {
   const i = e.target.dataset.del;
   if (i === undefined) return;
   if (!armed(e.target, 'Remover?')) return;
-  state.strikes.splice(+i, 1); save(); renderStrikes(); compute();
+  state.strikes.splice(+i, 1); save(); renderStrikes(); compute(); syncStrikeFavs();
 });
 document.getElementById('spells').addEventListener('click', e => {
   const i = e.target.dataset.pdel;
@@ -2270,12 +2316,18 @@ document.getElementById('add-strike').addEventListener('change', e => {
     s = makeStrike(w, w.name);
     if (w.cat !== 'd') s.gear = addToGear(w);   // ataque desarmado não vai para a mochila
   }
+  if (val === 'new') openStrikes.add(s.id);   // card em branco já abre com os campos
   state.strikes.push(s); save(); renderStrikes(); compute();
   const card = document.querySelectorAll('#strikes .strike')[state.strikes.length - 1];
   if (card){ card.scrollIntoView({block: 'nearest'}); if (val === 'new') card.querySelector('[data-s$=".name"]').focus(); }
 });
 // traços de arma: tirar, adicionar da lista, escrever outro
 const strikesBox = document.getElementById('strikes');
+// lembra quais cards estão com o Editar aberto, para não fechar quando a lista é redesenhada
+strikesBox.addEventListener('toggle', e => {
+  const d = e.target.closest?.('[data-sedit]');
+  if (d) d.open ? openStrikes.add(d.dataset.sedit) : openStrikes.delete(d.dataset.sedit);
+}, true);
 strikesBox.addEventListener('click', e => {
   const gq = e.target.closest('[data-gq]');
   if (gq && gq.dataset.gq){
@@ -2466,13 +2518,35 @@ document.querySelectorAll('main > section[data-tab]').forEach(sec => {
   tools.innerHTML = `<button type="button" class="mv" data-mv="-1" aria-label="Subir ${name}">↑</button>`
     + `<button type="button" class="mv" data-mv="1" aria-label="Descer ${name}">↓</button>`
     + `<button type="button" class="fold-sec" aria-expanded="true" aria-label="Recolher ou expandir ${name}" title="Recolher / expandir">${FOLD_SVG}</button>`
-    + `<button type="button" class="pin" aria-pressed="false" aria-label="Fixar ${name} nos favoritos" title="Fixar nos favoritos">${PIN_SVG}</button>`;
+    + (sec.dataset.sec === 'combat-ataques' ? '' : `<button type="button" class="pin" aria-pressed="false" aria-label="Fixar ${name} nos favoritos" title="Fixar nos favoritos">${PIN_SVG}</button>`);
   h.append(tools);
 });
 // grupos renomeados: o id antigo passa para o novo, para não perder favoritos e recolhidos
 const RENAMED_SECS = {'combat-escudo': 'combat-defesa-com-escudo'};
 const renameSec = id => RENAMED_SECS[id] || id;
 favs = favs.map(renameSec).filter(id => document.querySelector(`[data-sec="${id}"]`));
+// Ataques: o alfinete fica em cada card. Quem tinha fixado o grupo todo fica com todos os cards fixados.
+state.strikes.forEach(s => { if (!s.id) s.id = newStrikeId(); });
+if (favStrikes === null){ favStrikes = favs.includes('combat-ataques') ? state.strikes.map(s => s.id) : []; saveFavStrikes(); renderStrikes(); compute(); }
+// o grupo entra nos favoritos enquanto tiver algum card fixado (e guarda a posição escolhida)
+function syncStrikeFavs(){
+  favStrikes = favStrikes.filter(id => state.strikes.some(s => s.id === id));
+  const k = favs.indexOf('combat-ataques');
+  if (favStrikes.length && k < 0) favs.push('combat-ataques');
+  if (!favStrikes.length && k >= 0) favs.splice(k, 1);
+  saveFavStrikes(); saveFavs();
+}
+syncStrikeFavs();
+document.getElementById('strikes').addEventListener('click', e => {
+  const b = e.target.closest('[data-spin]');
+  if (!b) return;
+  const id = b.dataset.spin, k = favStrikes.indexOf(id);
+  if (k >= 0) favStrikes.splice(k, 1); else favStrikes.push(id);
+  const on = k < 0;
+  b.setAttribute('aria-pressed', String(on)); b.title = on ? 'Tirar dos favoritos' : 'Fixar nos favoritos';
+  b.closest('.strike').classList.toggle('faved', on);
+  syncStrikeFavs(); showTab(curTab);
+});
 // grupos recolhidos (por aparelho, como os favoritos)
 const FOLD_KEY = STORE + '-recolhidos';
 let foldedSecs = [];
@@ -2515,14 +2589,13 @@ function showTab(t){
     const isFolded = foldedSecs.includes(sec.dataset.sec);
     sec.classList.toggle('collapsed', isFolded);
     sec.querySelector('.sec-tools .fold-sec')?.setAttribute('aria-expanded', String(!isFolded));
-    const pin = sec.querySelector('.sec-tools .pin');
+    const pin = sec.querySelector('.sec-tools .pin'), fi = favs.indexOf(sec.dataset.sec);
     if (pin){
-      const i = favs.indexOf(sec.dataset.sec);
-      pin.setAttribute('aria-pressed', String(i >= 0));
-      pin.title = i >= 0 ? 'Tirar dos favoritos' : 'Fixar nos favoritos';
-      const [up, down] = sec.querySelectorAll('.sec-tools .mv');
-      up.disabled = i <= 0; down.disabled = i < 0 || i === favs.length - 1;
+      pin.setAttribute('aria-pressed', String(fi >= 0));
+      pin.title = fi >= 0 ? 'Tirar dos favoritos' : 'Fixar nos favoritos';
     }
+    const [up, down] = sec.querySelectorAll('.sec-tools .mv');
+    if (up){ up.disabled = fi <= 0; down.disabled = fi < 0 || fi === favs.length - 1; }
   });
   document.querySelectorAll('.tabbar [data-go]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.go === t)));
   closePop();
