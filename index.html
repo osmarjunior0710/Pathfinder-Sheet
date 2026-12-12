@@ -387,12 +387,20 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
 
   <section data-tab="combat">
     <h2 class="h-val"><span>Defesa com Escudo</span><span class="hv">CA <b data-out="ac.shield"></b></span></h2>
-    <div class="grid g3">
-      <label class="f">Bônus<input type="number" data-k="shield.bonus"></label>
+    <!-- mesma ordem e nomes da Tabela 6-5 (Escudos) do Livro Básico -->
+    <label class="f">Escudo<input data-k="shield.name" list="shield-list" placeholder="Escudo de madeira…"></label>
+    <datalist id="shield-list"></datalist>
+    <div class="grid g3" style="margin-top:var(--pad);align-items:end">
+      <label class="f">Bônus CA<input type="number" data-k="shield.bonus"></label>
+      <label class="f">Penalidade em Velocidade<input data-k="shield.speed" placeholder="—"></label>
+      <label class="f">Vol<input data-k="shield.bulk" placeholder="—"></label>
       <label class="f">Dureza<input type="number" data-k="shield.hard"></label>
-      <label class="f">PV<input data-k="shield.hp" placeholder="atual/máx"></label>
+      <label class="f">PV Máximo<input type="number" data-k="shield.hp.max" min="0"></label>
+      <label class="f">LQ<output data-out="shield.bt"></output></label>
+      <label class="f">PV Atual<input type="number" data-k="shield.hp.cur" min="0"></label>
+      <label class="f">Estado<output data-out="shield.state"></output></label>
     </div>
-    <p class="note">A CA com escudo só vale depois da ação Erguer Escudo.</p>
+    <p class="note">A CA com escudo só vale depois da ação Erguer Escudo. Escolha um escudo da lista para preencher os campos.</p>
   </section>
 
   <section data-tab="combat">
@@ -692,7 +700,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
 
 <script>
 // versão desta cópia da ficha; tools/versao.py troca este valor antes de cada commit
-const APP_VERSION = '2026-12-12 15:37:00';
+const APP_VERSION = '2026-12-12 17:29:09';
 const STORE = 'pf2-ficha-v1';
 const ATTRS = ['FOR','DES','CON','INT','SAB','CAR'];
 const ATTR_NAMES = {FOR:'Força',DES:'Destreza',CON:'Constituição',INT:'Inteligência',SAB:'Sabedoria',CAR:'Carisma'};
@@ -1085,6 +1093,11 @@ function fillInputs(){
   renderLangs();
   renderTraits();
   // o antigo campo "Deslocamento" era texto livre: se era só um número ("7,5 m"), vira o valor de Ancestralidade
+  // o antigo PV do escudo era texto "atual/máx"
+  if (state.f['shield.hp.max'] === undefined && state.f['shield.hp']){
+    const m = /^\s*(\d+)\s*(?:\/\s*(\d+))?\s*$/.exec(String(state.f['shield.hp']));
+    if (m){ state.f['shield.hp.max'] = m[2] || m[1]; if (m[2]) state.f['shield.hp.cur'] = m[1]; delete state.f['shield.hp']; save(); }
+  }
   if (state.f['speed.base'] === undefined && state.f.speed){
     const m = /^\s*(\d+(?:[.,]\d+)?)\s*m?\s*$/i.exec(String(state.f.speed));
     if (m){ state.f['speed.base'] = m[1].replace('.', ','); state.f.speed = ''; save(); }
@@ -1180,10 +1193,22 @@ function compute(){
     [cap !== null && dm > cap ? `Destreza (${sg(dm)}, limitada a ${sg(cap)})` : attrLabel('DES'), sg(dex)],
     [profLabel(acR).replace('Proficiência', 'Proficiência em armadura'), sg(acProf)],
     ['Bônus CA da armadura', sg(aci)], ['Outros bônus', sg(acm)]], String(ac));
-  const sb = n('shield.bonus');
+  // escudo: LQ (limiar de quebra) é metade do PV máximo; PV atual vazio conta como cheio; quebrado não dá bônus
+  const shMax = Math.max(0, n('shield.hp.max')), shBT = Math.floor(shMax / 2);
+  const shCur = v('shield.hp.cur') === '' ? shMax : Math.max(0, n('shield.hp.cur'));
+  const shBroken = shMax > 0 && shCur <= shBT;
+  const sb = shBroken ? 0 : n('shield.bonus');
   out('ac.shield', ac + sb);
-  setInfo('ac.shield', 'CA com escudo erguido', [['CA', String(ac)], ['Bônus do escudo', sg(sb)]], String(ac + sb),
-    'Só vale depois de usar a ação Erguer Escudo.');
+  const tower = /corpo/i.test(String(v('shield.name')));
+  setInfo('ac.shield', 'CA com escudo erguido', [['CA', String(ac)], [shBroken ? 'Bônus do escudo (quebrado)' : 'Bônus do escudo', sg(sb)]], String(ac + sb),
+    shBroken ? 'O escudo está quebrado: não dá bônus até ser consertado.'
+    : 'Só vale depois de usar a ação Erguer Escudo.' + (tower ? ` Com a ação Obter Cobertura e o escudo erguido, o escudo de corpo dá +4 (CA ${ac + 4}).` : ''));
+  out('shield.bt', shMax ? shBT : '—');
+  setInfo('shield.bt', 'Limiar de Quebra', [['PV máximo', String(shMax)]], String(shBT),
+    'É sempre a metade do PV máximo. Com o PV atual no limiar ou abaixo, o escudo fica quebrado e não dá bônus até ser consertado.');
+  out('shield.state', !shMax ? '—' : shCur <= 0 ? 'Destruído' : shCur <= shBT ? 'Quebrado' : 'Inteiro');
+  setInfo('shield.state', 'Estado do escudo', [['PV atual', String(shCur)], ['Limiar de Quebra', String(shBT)]], null,
+    'Inteiro: PV acima do LQ. Quebrado: PV no LQ ou abaixo (não dá bônus até ser consertado). Destruído: PV 0. Bloquear com Escudo: o escudo perde o dano que passar da Dureza.');
 
   SAVES.forEach(([k,name,a]) => { const c = check(k, a); out(k, sg(c.total)); setInfo(k, name, c.parts, sg(c.total)); });
   // traços de armadura: explicação no "i" do campo; Baluarte aparece no "i" de Reflexos
@@ -1210,15 +1235,19 @@ function compute(){
   // deslocamento: ancestralidade + penalidade da armadura (−1,5 m se FOR alcança a Força) + outros; mínimo 1,5 m.
   // a penalidade vale para todos os movimentos, menos o Montado (que é o deslocamento da montaria)
   const rawSp = metros(v('armor.speed')), armSp0 = rawSp ? -Math.abs(rawSp) : 0;
-  const armSp = meetsStr ? Math.min(0, armSp0 + 1.5) : armSp0;
+  const armSp1 = meetsStr ? Math.min(0, armSp0 + 1.5) : armSp0;
+  // escudo de corpo: −1,5 m sempre (a Força não tira essa penalidade)
+  const rawShSp = metros(v('shield.speed')), shSp = rawShSp ? -Math.abs(rawShSp) : 0;
+  const armSp = armSp1 + shSp;
   [['speed','Padrão'],['speed.climb','Escalar'],['speed.mount','Montado'],['speed.swim','Nadar'],['speed.fly','Voar']].forEach(([k, label]) => {
     const base = metros(v(k + '.base')), misc = metros(v(k + '.misc')), arm = k === 'speed.mount' ? 0 : armSp;
     const fin = base ? Math.max(1.5, base + arm + misc) : 0;
     if (k !== 'speed.mount'){
       out(k + '.armor', base ? fmtM(arm, true) : '—');
-      setInfo(k + '.armor', `${label}: penalidade da armadura`, [['Penalidade em Velocidade', fmtM(armSp0, true)],
-        ...(meetsStr && armSp0 ? [[`FOR ${n('attr.FOR')} alcança a Força ${strReq}`, '+1,5 m']] : [])], fmtM(arm, true),
-        armSp0 ? '' : 'A armadura não tem penalidade em velocidade (campo na Defesa).');
+      setInfo(k + '.armor', `${label}: penalidade da armadura`, [['Penalidade da armadura', fmtM(armSp0, true)],
+        ...(meetsStr && armSp0 ? [[`FOR ${n('attr.FOR')} alcança a Força ${strReq}`, '+1,5 m']] : []),
+        ...(shSp ? [['Penalidade do escudo', fmtM(shSp, true)]] : [])], fmtM(arm, true),
+        armSp0 || shSp ? '' : 'Nem a armadura nem o escudo têm penalidade em velocidade (campos na Defesa).');
     }
     out(k + '.final', base ? fmtM(fin) : '—');
     const parts = [['Ancestralidade', fmtM(base)]];
@@ -1437,6 +1466,23 @@ document.getElementById('lang-other-ok').onclick = addOtherLang;
 document.getElementById('lang-other-name').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); addOtherLang(); } });
 
 // ---------- traços de armadura como pills (o texto fica em armor.traits, separado por vírgula) ----------
+// ---------- escudos da Tabela 6-5: escolher o nome na lista preenche os campos ----------
+const SHIELDS = {
+  'Broquel': {bonus:1, speed:'', bulk:'L', hard:3, hp:6},
+  'Escudo de madeira': {bonus:2, speed:'', bulk:'1', hard:3, hp:12},
+  'Escudo de aço': {bonus:2, speed:'', bulk:'1', hard:5, hp:20},
+  'Escudo de corpo': {bonus:2, speed:'-1,5 m', bulk:'4', hard:5, hp:20},
+};
+document.getElementById('shield-list').innerHTML = Object.keys(SHIELDS).map(k => `<option value="${k}">`).join('');
+document.querySelector('[data-k="shield.name"]').addEventListener('change', e => {
+  const sh = SHIELDS[e.target.value.trim()];
+  if (!sh) return;
+  Object.assign(state.f, {'shield.bonus': sh.bonus, 'shield.speed': sh.speed, 'shield.bulk': sh.bulk,
+    'shield.hard': sh.hard, 'shield.hp.max': sh.hp, 'shield.hp.cur': ''});
+  ['shield.bonus','shield.speed','shield.bulk','shield.hard','shield.hp.max','shield.hp.cur'].forEach(k => fillEl(document.querySelector(`[data-k="${k}"]`)));
+  save(); compute();
+});
+
 const getTraits = () => String(v('armor.traits')).split(',').map(t => t.trim()).filter(Boolean);
 function setTraits(list){ state.f['armor.traits'] = list.join(', '); save(); renderTraits(); compute(); }
 function renderTraits(){
