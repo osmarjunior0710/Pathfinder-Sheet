@@ -104,6 +104,9 @@ output{display:block;white-space:nowrap;text-align:center;font-weight:700;backgr
 .spd-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--pad);align-items:center}
 .spd-grid .hd{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .spd-grid input{text-align:center}
+.spd-grid.cols5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.spd-grid select.attrsel{text-align:center;text-align-last:center}
+.spd-grid .profshow{justify-content:center;padding-right:calc(var(--pad) * 3)}
 .prow .profshow{justify-content:center;padding-right:calc(var(--pad) * 3)}
 .pills{display:flex;flex-wrap:wrap;gap:var(--pad)}
 .pill{display:inline-flex;align-items:center;gap:var(--pad);color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:999px;padding:0 0 0 calc(var(--pad) * 2);font-size:13px;line-height:26px}
@@ -380,7 +383,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
   </section>
 
   <section data-tab="combat">
-    <h2 class="h-val"><span>Escudo</span><span class="hv">CA <b data-out="ac.shield"></b></span></h2>
+    <h2 class="h-val"><span>Defesa com Escudo</span><span class="hv">CA <b data-out="ac.shield"></b></span></h2>
     <div class="grid g3">
       <label class="f">Bônus<input type="number" data-k="shield.bonus"></label>
       <label class="f">Dureza<input type="number" data-k="shield.hard"></label>
@@ -413,12 +416,15 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
   </section>
 
   <section data-tab="combat">
-    <h2 class="h-val"><span>Classe</span><span class="hv">CD <b data-out="cdc"></b></span></h2>
-    <div class="grid g4">
-      <label class="f">Atributo-chave<select class="attrsel" data-k="cdc.attr"></select></label>
-      <label class="f">Prof.<select class="prof" data-k="cdc.prof"></select></label>
-      <label class="f">Item<input type="number" data-k="cdc.item"></label>
-      <label class="f">Outros<input type="number" data-k="cdc.misc"></label>
+    <h2>Classe</h2>
+    <!-- em colunas, como Deslocamento e salvamentos -->
+    <div class="spd-grid cols5">
+      <span class="hd" title="Atributo-chave">Atributo</span><span class="hd" title="Proficiência">Prof</span><span class="hd">Item</span><span class="hd">Outros</span><span class="hd" title="CD de Classe">CD</span>
+      <select class="attrsel" data-k="cdc.attr" aria-label="Atributo-chave"></select>
+      <select class="prof" data-k="cdc.prof" aria-label="Proficiência na CD de Classe"></select>
+      <input type="number" data-k="cdc.item" aria-label="Bônus de item">
+      <input type="number" data-k="cdc.misc" aria-label="Outros bônus">
+      <output data-out="cdc"></output>
     </div>
   </section>
 
@@ -662,7 +668,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
 
 <script>
 // versão desta cópia da ficha; tools/versao.py troca este valor antes de cada commit
-const APP_VERSION = '2026-12-12 15:28:47';
+const APP_VERSION = '2026-12-12 15:34:01';
 const STORE = 'pf2-ficha-v1';
 const ATTRS = ['FOR','DES','CON','INT','SAB','CAR'];
 const ATTR_NAMES = {FOR:'Força',DES:'Destreza',CON:'Constituição',INT:'Inteligência',SAB:'Sabedoria',CAR:'Carisma'};
@@ -1723,11 +1729,14 @@ document.querySelectorAll('main > section[data-tab]').forEach(sec => {
     + `<button type="button" class="pin" aria-pressed="false" aria-label="Fixar ${name} nos favoritos" title="Fixar nos favoritos">${PIN_SVG}</button>`;
   h.append(tools);
 });
-favs = favs.filter(id => document.querySelector(`[data-sec="${id}"]`));
+// grupos renomeados: o id antigo passa para o novo, para não perder favoritos e recolhidos
+const RENAMED_SECS = {'combat-escudo': 'combat-defesa-com-escudo'};
+const renameSec = id => RENAMED_SECS[id] || id;
+favs = favs.map(renameSec).filter(id => document.querySelector(`[data-sec="${id}"]`));
 // grupos recolhidos (por aparelho, como os favoritos)
 const FOLD_KEY = STORE + '-recolhidos';
 let foldedSecs = [];
-try { foldedSecs = JSON.parse(localStorage.getItem(FOLD_KEY)) || []; } catch(e) { foldedSecs = []; }
+try { foldedSecs = (JSON.parse(localStorage.getItem(FOLD_KEY)) || []).map(renameSec); } catch(e) { foldedSecs = []; }
 let curTab = 'attr';
 document.querySelector('main').addEventListener('click', e => {
   const b = e.target.closest('.sec-tools button');
