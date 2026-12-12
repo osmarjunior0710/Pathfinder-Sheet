@@ -100,6 +100,8 @@ output{display:block;white-space:nowrap;text-align:center;font-weight:700;backgr
 .row .profshow{justify-content:center;padding-right:calc(var(--pad) * 3)}
 /* "Só treinadas" ao lado do título */
 .h-val .info{text-transform:none;letter-spacing:0}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) 3.4rem;gap:var(--pad);align-items:center}
+.prow .profshow{justify-content:center;padding-right:calc(var(--pad) * 3)}
 .only-tr{display:flex;align-items:center;gap:var(--pad);font-size:11px;font-weight:500;text-transform:none;letter-spacing:0;color:var(--muted);cursor:pointer}
 .only-tr input{width:16px;height:16px;margin:0}
 .note{font-size:11px;color:var(--muted);margin:var(--pad) 0 0}
@@ -312,13 +314,6 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
       <label class="f">Penalidade de teste<input type="number" data-k="armor.check" title="Valor negativo, ex.: -2. Deixe 0 se tiver a FOR mínima."></label>
     </div>
     <p class="note">A penalidade de teste entra sozinha em Acrobacia, Atletismo, Furtividade e Ladroagem.</p>
-    <h3>Proficiências</h3>
-    <div class="grid g4">
-      <label class="f">Sem armadura<select class="prof" data-k="aprof.unarmored"></select></label>
-      <label class="f">Leves<select class="prof" data-k="aprof.light"></select></label>
-      <label class="f">Médias<select class="prof" data-k="aprof.medium"></select></label>
-      <label class="f">Pesadas<select class="prof" data-k="aprof.heavy"></select></label>
-    </div>
   </section>
 
   <section data-tab="combat">
@@ -351,17 +346,27 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
     </div>
   </section>
 
+  <section data-tab="combat">
+    <h2>Proficiências</h2>
+    <h3 style="margin-top:0">Ataque</h3>
+    <div class="rows">
+      <label class="prow"><span>Ataques desarmados</span><select class="prof" data-k="wprof.unarmed" aria-label="Proficiência em Ataques desarmados"></select></label>
+      <label class="prow"><span>Armas simples</span><select class="prof" data-k="wprof.simple" aria-label="Proficiência em Armas simples"></select></label>
+      <label class="prow"><span>Armas marciais</span><select class="prof" data-k="wprof.martial" aria-label="Proficiência em Armas marciais"></select></label>
+      <label class="prow"><span>Armas avançadas</span><select class="prof" data-k="wprof.advanced" aria-label="Proficiência em Armas avançadas"></select></label>
+    </div>
+    <input data-k="wprof.other" placeholder="Outras: armas específicas, ex.: cimitarra (T)" aria-label="Outras proficiências de ataque" style="margin-top:var(--pad)">
+    <h3>Defesa</h3>
+    <div class="rows">
+      <label class="prow"><span>Sem armadura</span><select class="prof" data-k="aprof.unarmored" aria-label="Proficiência em Sem armadura"></select></label>
+      <label class="prow"><span>Armaduras leves</span><select class="prof" data-k="aprof.light" aria-label="Proficiência em Armaduras leves"></select></label>
+      <label class="prow"><span>Armaduras médias</span><select class="prof" data-k="aprof.medium" aria-label="Proficiência em Armaduras médias"></select></label>
+      <label class="prow"><span>Armaduras pesadas</span><select class="prof" data-k="aprof.heavy" aria-label="Proficiência em Armaduras pesadas"></select></label>
+    </div>
+  </section>
+
   <section class="wide" data-tab="combat">
     <h2>Ataques</h2>
-    <h3 style="margin-top:0">Proficiências</h3>
-    <div class="grid g4">
-      <label class="f">Desarmado<select class="prof" data-k="wprof.unarmed"></select></label>
-      <label class="f">Simples<select class="prof" data-k="wprof.simple"></select></label>
-      <label class="f">Marciais<select class="prof" data-k="wprof.martial"></select></label>
-      <label class="f">Avançadas<select class="prof" data-k="wprof.advanced"></select></label>
-    </div>
-    <label class="f" style="margin-top:var(--pad)">Outras<input data-k="wprof.other" placeholder="Armas específicas, ex.: cimitarra (T)"></label>
-    <h3>Armas e golpes</h3>
     <div id="strikes"></div>
     <button id="add-strike" class="no-print">+ Adicionar ataque</button>
     <p class="note">Ataque = mod. do atributo + proficiência + item. Mostra os 3 ataques com a penalidade de ataques múltiplos (−5/−10, ou −4/−8 se ágil).</p>
