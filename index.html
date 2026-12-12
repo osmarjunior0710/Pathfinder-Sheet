@@ -101,6 +101,8 @@ output{display:block;white-space:nowrap;text-align:center;font-weight:700;backgr
 /* "Só treinadas" ao lado do título */
 .h-val .info{text-transform:none;letter-spacing:0}
 .prow{display:grid;grid-template-columns:minmax(0,1fr) 3.4rem;gap:var(--pad);align-items:center}
+.prow.spd{grid-template-columns:minmax(0,1fr) 6rem}
+.prow.spd input{text-align:center}
 .prow .profshow{justify-content:center;padding-right:calc(var(--pad) * 3)}
 .only-tr{display:flex;align-items:center;gap:var(--pad);font-size:11px;font-weight:500;text-transform:none;letter-spacing:0;color:var(--muted);cursor:pointer}
 .only-tr input{width:16px;height:16px;margin:0}
@@ -165,7 +167,7 @@ input.invalid{border-color:var(--bad);color:var(--bad)}
 body.fav-mode .sec-tools .mv{display:flex}
 body.fav-mode section[data-tab="pet"] h2 > span:first-child::after{content:" · Pet";color:var(--muted)}
 .h-val .hv{font-size:12px;color:var(--muted);letter-spacing:.06em;display:flex;align-items:center;gap:var(--pad)}
-.h-val .hv b{font-size:20px;color:var(--ink);letter-spacing:0;background:var(--out);border-radius:6px;padding:0 var(--pad);white-space:nowrap}
+.h-val .hv b{text-transform:none;font-size:20px;color:var(--ink);letter-spacing:0;background:var(--out);border-radius:6px;padding:0 var(--pad);white-space:nowrap}
 #toast{position:fixed;left:50%;transform:translateX(-50%);z-index:20;max-width:calc(100vw - 4 * var(--pad));
   bottom:calc(var(--tabbar-h, 60px) + var(--pad) + env(safe-area-inset-bottom,0px));
   background:var(--ink);color:var(--card);border-radius:6px;padding:var(--pad);font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
@@ -295,7 +297,6 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
     </div>
     <h3>Outros</h3>
     <div class="grid g2">
-      <label class="f">Deslocamento<input data-k="speed"></label>
       <label class="f">Sentidos<input data-k="senses"></label>
       <label class="f">Resistências<input data-k="resist"></label>
       <label class="f">Fraquezas / Imunidades<input data-k="weak"></label>
@@ -331,6 +332,16 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
       <label class="f">PV<input data-k="shield.hp" placeholder="atual/máx"></label>
     </div>
     <p class="note">A CA com escudo só vale depois da ação Erguer Escudo.</p>
+  </section>
+
+  <section data-tab="combat">
+    <h2 class="h-val"><span>Deslocamento</span><span class="hv">Final <b data-out="speed.final"></b></span></h2>
+    <div class="rows">
+      <label class="prow spd"><span>Ancestralidade</span><input data-k="speed.base" inputmode="decimal" placeholder="m" aria-label="Deslocamento da ancestralidade, em metros"></label>
+      <div class="prow spd"><span>Armadura</span><output data-out="speed.armor"></output></div>
+      <label class="prow spd"><span>Outros</span><input data-k="speed.misc" inputmode="decimal" placeholder="m" aria-label="Outros bônus ou penalidades de deslocamento, em metros"></label>
+    </div>
+    <input data-k="speed" placeholder="Outros movimentos: escalar, nadar…" aria-label="Outros movimentos" style="margin-top:var(--pad)">
   </section>
 
   <section data-tab="combat">
@@ -972,6 +983,11 @@ function fillAlignment(){
 
 function fillInputs(){
   fillAlignment();
+  // o antigo campo "Deslocamento" era texto livre: se era só um número ("7,5 m"), vira o valor de Ancestralidade
+  if (state.f['speed.base'] === undefined && state.f.speed){
+    const m = /^\s*(\d+(?:[.,]\d+)?)\s*m?\s*$/i.exec(String(state.f.speed));
+    if (m){ state.f['speed.base'] = m[1].replace('.', ','); state.f.speed = ''; save(); }
+  }
   document.getElementById('lores').replaceChildren();
   document.getElementById('gear').replaceChildren();
   document.getElementById('cpgear').replaceChildren();
@@ -1082,6 +1098,20 @@ function compute(){
     const note = flexSkip && pen ? 'Armadura flexível: sem penalidade em teste em Acrobacia e Atletismo.' : armor ? penNote : '';
     setInfo(k, `${name} (${en})`, c.parts, sg(c.total), note);
   });
+
+  // deslocamento: ancestralidade + penalidade da armadura (−1,5 m se FOR alcança a Força) + outros; mínimo 1,5 m
+  const spBase = metros(v('speed.base')), spMisc = metros(v('speed.misc'));
+  const rawSp = metros(v('armor.speed')), armSp0 = rawSp ? -Math.abs(rawSp) : 0;
+  const armSp = meetsStr ? Math.min(0, armSp0 + 1.5) : armSp0;
+  const spFinal = spBase ? Math.max(1.5, spBase + armSp + spMisc) : 0;
+  out('speed.armor', fmtM(armSp, true));
+  out('speed.final', spBase ? fmtM(spFinal) : '—');
+  setInfo('speed.armor', 'Penalidade da armadura', [['Penalidade em Velocidade', fmtM(armSp0, true)],
+    ...(meetsStr && armSp0 ? [[`FOR ${n('attr.FOR')} alcança a Força ${strReq}`, '+1,5 m']] : [])], fmtM(armSp, true),
+    armSp0 ? '' : 'A armadura não tem penalidade em velocidade (campo na Defesa).');
+  setInfo('speed.final', 'Deslocamento', [['Ancestralidade', fmtM(spBase)], ['Armadura', fmtM(armSp, true)], ['Outros', fmtM(spMisc, true)]],
+    spBase ? fmtM(spFinal) : '—', !spBase ? 'Preencha o deslocamento da ancestralidade.'
+    : spBase + armSp + spMisc < 1.5 ? 'O deslocamento nunca fica menor que 1,5 m.' : 'A penalidade da armadura também vale para escalar, nadar e outros movimentos.');
   for (let i = 1; i <= document.getElementById('lores').children.length; i++) {
     const c = check('lore'+i, v('lore'+i+'.attr')); out('lore'+i, sg(c.total));
     setInfo('lore'+i, v('lore'+i+'.name') || 'Conhecimento', c.parts, sg(c.total));
@@ -1220,6 +1250,10 @@ function armorTraits(){
   const t = String(v('armor.traits')).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   return Object.keys(ARMOR_TRAITS).filter(k => t.includes(k));
 }
+
+// metros: aceita "7,5", "7.5", "-1,5 m"
+const metros = x => parseFloat(String(x ?? '').replace(',', '.').replace(/[^\d.\-]/g, '')) || 0;
+const fmtM = (x, signed) => (signed && x > 0 ? '+' : '') + (Number.isInteger(x) ? String(x) : x.toFixed(1).replace('.', ',')) + ' m';
 
 // coloca o botão "i" logo depois do número, dentro do mesmo campo
 function decorate(){
