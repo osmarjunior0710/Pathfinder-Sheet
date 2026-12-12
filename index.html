@@ -241,7 +241,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
       <label class="f">Herança<input data-k="heritage"></label>
       <label class="f">Background<input data-k="background"></label>
       <label class="f">Classe<input data-k="class"></label>
-      <label class="f">Tendência<input data-k="alignment"></label>
+      <label class="f">Tendência<select data-k="alignment" id="alignment"></select></label>
       <label class="f">Divindade<input data-k="deity"></label>
       <label class="f">Nível<input type="number" min="1" max="20" data-k="level"></label>
       <label class="f">XP<input type="number" data-k="xp"></label>
@@ -857,7 +857,35 @@ function fillEl(el){
   if (el.tagName === 'SELECT' && el.selectedIndex < 0) el.selectedIndex = 0;
   if (el.classList.contains('prof')) { el.dataset.r = el.value; shortProf(el); }
 }
+// ---------- tendência: as 9 da Tabela 1-2 do Livro Básico ----------
+const ALIGNMENTS = [['','—'],['OB','Ordeiro e Bom (OB)'],['ON','Ordeiro e Neutro (ON)'],['OM','Ordeiro e Mau (OM)'],
+  ['NB','Neutro e Bom (NB)'],['N','Neutro Verdadeiro (N)'],['NM','Neutro e Mau (NM)'],
+  ['CB','Caótico e Bom (CB)'],['CN','Caótico e Neutro (CN)'],['CM','Caótico e Mau (CM)']];
+// fichas antigas tinham a tendência escrita à mão ("Leal e bom", "LG"...): converte para a sigla
+function toAlignment(raw){
+  const t = String(raw ?? '').trim();
+  if (!t || ALIGNMENTS.some(a => a[0] === t)) return t;
+  const w = t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const codes = {ob:'OB',on:'ON',om:'OM',nb:'NB',n:'N',nn:'N',tn:'N',nm:'NM',cb:'CB',cn:'CN',cm:'CM',
+    lb:'OB',lg:'OB',ln:'ON',lm:'OM',le:'OM',ng:'NB',ne:'NM',cg:'CB',ce:'CM'};
+  if (codes[w]) return codes[w];
+  const ax = /ordeir|leal|lawful/.test(w) ? 'O' : /caot|chaot/.test(w) ? 'C' : /neutr/.test(w) ? 'N' : '';
+  const mo = /bom|boa|good/.test(w) ? 'B' : /mau|mal|evil/.test(w) ? 'M' : /neutr/.test(w) ? 'N' : '';
+  if (!ax && !mo) return null;
+  const code = (ax || 'N') + (mo || 'N');
+  return code === 'NN' ? 'N' : code;
+}
+function fillAlignment(){
+  const sel = document.getElementById('alignment');
+  const conv = toAlignment(state.f.alignment);
+  // texto que não deu para entender continua aparecendo como opção extra, para não se perder
+  const extra = conv === null ? [[String(state.f.alignment), String(state.f.alignment)]] : [];
+  if (conv !== null && conv !== (state.f.alignment ?? '')) { state.f.alignment = conv; save(); }
+  sel.innerHTML = [...ALIGNMENTS, ...extra].map(([v,txt]) => `<option value="${v.replace(/"/g,'&quot;')}">${txt.replace(/</g,'&lt;')}</option>`).join('');
+}
+
 function fillInputs(){
+  fillAlignment();
   document.getElementById('lores').replaceChildren();
   document.getElementById('gear').replaceChildren();
   document.getElementById('cpgear').replaceChildren();
