@@ -1311,9 +1311,8 @@ function renderLangs(){
     return pill;
   }));
   const sel = document.getElementById('lang-add');
-  sel.innerHTML = '<option value="">+ Adicionar idioma</option>' + LANGS.map(([grp, l]) =>
-    `<optgroup label="${grp}">` + l.map(([n, who]) => `<option value="${n}"${list.includes(n) ? ' disabled' : ''}>${n} (${who})</option>`).join('') + '</optgroup>').join('')
-    + '<option value="__outro">Outro…</option>';
+  sel.innerHTML = '<option value="">+ Adicionar idioma</option><option value="__outro">✎ Escrever outro idioma…</option>' + LANGS.map(([grp, l]) =>
+    `<optgroup label="${grp}">` + l.map(([n, who]) => `<option value="${n}"${list.includes(n) ? ' disabled' : ''}>${n} (${who})</option>`).join('') + '</optgroup>').join('');
   sel.value = '';
 }
 document.getElementById('langs').addEventListener('click', e => {
