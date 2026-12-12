@@ -312,6 +312,13 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
       <label class="f">Penalidade de teste<input type="number" data-k="armor.check" title="Valor negativo, ex.: -2. Deixe 0 se tiver a FOR mínima."></label>
     </div>
     <p class="note">A penalidade de teste entra sozinha em Acrobacia, Atletismo, Furtividade e Ladroagem.</p>
+    <h3>Proficiências</h3>
+    <div class="grid g4">
+      <label class="f">Sem armadura<select class="prof" data-k="aprof.unarmored"></select></label>
+      <label class="f">Leves<select class="prof" data-k="aprof.light"></select></label>
+      <label class="f">Médias<select class="prof" data-k="aprof.medium"></select></label>
+      <label class="f">Pesadas<select class="prof" data-k="aprof.heavy"></select></label>
+    </div>
   </section>
 
   <section data-tab="combat">
@@ -346,6 +353,15 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
 
   <section class="wide" data-tab="combat">
     <h2>Ataques</h2>
+    <h3 style="margin-top:0">Proficiências</h3>
+    <div class="grid g4">
+      <label class="f">Desarmado<select class="prof" data-k="wprof.unarmed"></select></label>
+      <label class="f">Simples<select class="prof" data-k="wprof.simple"></select></label>
+      <label class="f">Marciais<select class="prof" data-k="wprof.martial"></select></label>
+      <label class="f">Avançadas<select class="prof" data-k="wprof.advanced"></select></label>
+    </div>
+    <label class="f" style="margin-top:var(--pad)">Outras<input data-k="wprof.other" placeholder="Armas específicas, ex.: cimitarra (T)"></label>
+    <h3>Armas e golpes</h3>
     <div id="strikes"></div>
     <button id="add-strike" class="no-print">+ Adicionar ataque</button>
     <p class="note">Ataque = mod. do atributo + proficiência + item. Mostra os 3 ataques com a penalidade de ataques múltiplos (−5/−10, ou −4/−8 se ágil).</p>
@@ -587,6 +603,7 @@ const DEFAULTS = {
 };
 ATTRS.forEach(a => DEFAULTS['attr.'+a] = 10);
 // companheiro: começa treinado em CA, salvamentos, Percepção e nos golpes; golpes somam FOR no dano
+Object.assign(DEFAULTS, {'wprof.unarmed':1, 'aprof.unarmored':1});
 Object.assign(DEFAULTS, {'cp.ac.prof':1, 'cp.fort.prof':1, 'cp.ref.prof':1, 'cp.will.prof':1, 'cp.perc.prof':1,
   'cp.atk1.attr':'FOR', 'cp.atk2.attr':'FOR', 'cp.atk1.prof':1, 'cp.atk2.prof':1, 'cp.atk1.addFor':true, 'cp.atk2.addFor':true});
 ATTRS.forEach(a => DEFAULTS['cp.mod.'+a] = 0);
