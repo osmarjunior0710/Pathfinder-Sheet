@@ -174,6 +174,8 @@ textarea.notes{min-height:0}
 .gear-head{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .gear-head span:last-child{text-align:center}
 .gear-row .w{text-align:center;text-transform:uppercase}
+#gear-auto:not(:empty){margin-bottom:var(--pad)}
+.gear-row.auto input{background:var(--out);border-color:transparent;color:var(--ink)}
 input.invalid{border-color:var(--bad);color:var(--bad)}
 .bulk.over .hv b{outline:2px solid var(--bad);color:var(--bad)}
 #bulk-warn{color:var(--bad);font-weight:600}
@@ -573,6 +575,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
     <p class="note" id="bulk-warn" hidden>Acima do peso máximo.</p>
     <p class="note">No peso, use um número ou L (leve), 10L vale 1 de peso.</p>
     <div class="gear-head" style="margin-top:var(--pad)"><span>Item</span><span>Peso</span></div>
+    <div id="gear-auto" class="gear"></div>
     <div id="gear" class="gear"></div>
     <label class="f" style="margin-top:var(--pad)">Itens (texto livre)<textarea data-k="gear" rows="6"></textarea></label>
   </section>
@@ -705,7 +708,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
 
 <script>
 // versão desta cópia da ficha; tools/versao.py troca este valor antes de cada commit
-const APP_VERSION = '2026-12-12 17:39:15';
+const APP_VERSION = '2026-12-12 17:41:21';
 const STORE = 'pf2-ficha-v1';
 const ATTRS = ['FOR','DES','CON','INT','SAB','CAR'];
 const ATTR_NAMES = {FOR:'Força',DES:'Destreza',CON:'Constituição',INT:'Inteligência',SAB:'Sabedoria',CAR:'Carisma'};
@@ -1430,8 +1433,27 @@ function compute(){
     setInfo('s:'+i+'.dmg', nm + ': dano', dp, dtxt, da ? '' : 'Nenhum atributo está somando no dano.');
   });
 
+  // armadura e escudo da aba Combate entram na mochila sozinhos (se já não estiverem escritos lá)
+  const gearNames = new Set(Object.keys(state.f).filter(k => /^gear\d+\.name$/.test(k)).map(k => normW(itemName(state.f[k]))));
+  const autoRows = [['armor', 'Armadura', 'Defesa'], ['shield', 'Escudo', 'Defesa com Escudo']]
+    .filter(([k]) => String(v(k + '.name')).trim() || String(v(k + '.bulk')).trim())
+    .filter(([k]) => !gearNames.has(normW(v(k + '.name'))));
+  const ga = document.getElementById('gear-auto');
+  const sig = JSON.stringify(autoRows.map(([k]) => [v(k + '.name'), v(k + '.bulk')]));
+  if (ga.dataset.sig !== sig){
+    ga.dataset.sig = sig; ga.style.display = autoRows.length ? '' : 'none';
+    ga.replaceChildren(...autoRows.map(([k, label, group]) => {
+      const d = document.createElement('div');
+      d.className = 'gear-row auto';
+      d.title = `Vem do grupo ${group} (aba Combate). Mude lá.`;
+      d.innerHTML = '<input readonly><input class="w" readonly>';
+      d.children[0].value = (String(v(k + '.name')).trim() || label) + ` (${label.toLowerCase()})`;
+      d.children[1].value = String(v(k + '.bulk')).trim() || '—';
+      return d;
+    }));
+  }
   let bn = 0, bl = 0;
-  document.querySelectorAll('#gear .w').forEach(el => {
+  document.querySelectorAll('#gear-auto .w, #gear .w').forEach(el => {
     const b = parseBulk(el.value);
     el.classList.toggle('invalid', !b.ok);
     el.title = b.ok ? '' : 'Use um número ou L';
