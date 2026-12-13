@@ -413,6 +413,12 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
       <label class="f">Força<input type="number" data-k="armor.str" placeholder="—" title="Força mínima da armadura"></label>
       <label class="f">Vol<input data-k="armor.bulk" placeholder="—"></label>
       <label class="f">Grupo<input data-k="armor.group" placeholder="—"></label>
+      <label class="f">Material<select data-k="armor.mat"><option value="">—</option><option value="tecido">Tecido</option><option value="couro">Couro</option><option value="metal">Metal</option></select></label>
+      <label class="f">Dureza<input type="number" data-k="armor.hard"></label>
+      <label class="f">PV Máximo<input type="number" data-k="armor.hp.max" min="0"></label>
+      <label class="f">LQ<output data-out="armor.bt"></output></label>
+      <label class="f">PV Atual<input type="number" data-k="armor.hp.cur" min="0"></label>
+      <label class="f">Estado<output data-out="armor.state"></output></label>
     </div>
     <div class="f" style="margin-top:var(--pad)">
       <span>Traços de Armadura <button type="button" class="info" data-info="armor.traits" aria-label="O que significam os traços" aria-expanded="false" hidden>i</button></span>
@@ -748,7 +754,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
 
 <script>
 // versão desta cópia da ficha; tools/versao.py troca este valor antes de cada commit
-const APP_VERSION = '2026-12-12 23:28:19';
+const APP_VERSION = '2026-12-13 03:01:32';
 const STORE = 'pf2-ficha-v1';
 const ATTRS = ['FOR','DES','CON','INT','SAB','CAR'];
 const ATTR_NAMES = {FOR:'Força',DES:'Destreza',CON:'Constituição',INT:'Inteligência',SAB:'Sabedoria',CAR:'Carisma'};
@@ -1157,6 +1163,8 @@ function ammoRows(){
   }
   return rows;
 }
+// só a munição que serve para a arma; arma sem tipo definido mostra todas
+const ammoRowsForWeapon = w => { const k = ammoFor(w); return AMMO.some(([, n]) => n === k) ? ammoRowsFor(k) : ammoRows(); };
 const ammoRowsFor = kind => ammoRows().filter(([, name]) => ammoKind(name) === kind);
 const gearQty = i => { const q = v(`gear${i}.qty`); return q === '' ? 1 : Math.max(0, parseInt(q, 10) || 0); };
 // arcos, bestas, fundas e zarabatana usam munição; armas de arremesso gastam a própria arma
@@ -1254,7 +1262,7 @@ function renderStrikes(){
     // munição escolhida: se a linha sumiu ou não é mais munição dessa arma, pega a primeira que servir
     // munição escolhida: começa vazia; se a linha sumiu da mochila ou deixou de ser munição, volta a vazia
     if (s.ammoGear !== undefined && s.ammoGear !== ''){
-      if (ammoRows().some(([gi]) => gi === +s.ammoGear)) s.ammoGear = +s.ammoGear; else delete s.ammoGear;
+      if (ammoRowsForWeapon(w0).some(([gi]) => gi === +s.ammoGear)) s.ammoGear = +s.ammoGear; else delete s.ammoGear;
     }
   });
   const box = document.getElementById('strikes');
@@ -1276,9 +1284,9 @@ function renderStrikes(){
         ${has('duas maos') ? `<div class="rl"><span class="lb">Duas mãos</span><b data-sout="${i}.two"></b></div>` : ''}
       </div>
       ${tl.length ? `<div class="s-traits">${tl.map(t => `<span class="tag${traitDef(t) ? '' : ' custom'}">${esc(t)}</span>`).join('')}<button type="button" class="info" data-info="s:${i}.traits" aria-label="O que significam os traços" aria-expanded="false">i</button></div>` : ''}
-      ${ammoFor(w) ? (() => { const rows = ammoRows(), sel = s.ammoGear;
+      ${ammoFor(w) ? (() => { const rows = ammoRowsForWeapon(w), sel = s.ammoGear;
         return `<div class="ammo">
-        <select id="ammo-${i}" data-s="${i}.ammoGear" aria-label="Munição"><option value="">${rows.length ? 'Munição: —' : 'Nenhuma munição na mochila'}</option>${rows.map(([gi, name, q]) =>
+        <select id="ammo-${i}" data-s="${i}.ammoGear" aria-label="Munição"><option value="">${rows.length ? 'Munição: —' : `Sem ${ammoFor(w) === 'Munição' ? 'munição' : ammoFor(w).toLowerCase()} na mochila`}</option>${rows.map(([gi, name, q]) =>
           `<option value="${gi}">${esc(name)} (${q})</option>`).join('')}</select>
         <button type="button" data-gq="${sel ?? ''}" data-d="-1" aria-label="Gastar uma"${sel === undefined ? ' disabled' : ''}>−</button>
         <button type="button" data-gq="${sel ?? ''}" data-d="1" aria-label="Mais uma"${sel === undefined ? ' disabled' : ''}>+</button>
@@ -1475,6 +1483,10 @@ function fillInputs(){
     if (!String(state.f['armor.traits'] || '').trim()) state.f['armor.traits'] = 'Confortável';
     save();
   }
+  // fichas com armadura da lista e sem material: preenche Dureza, PV e LQ pelo material
+  { const a = findByName(ARMORS, state.f['armor.name'] || ''), d = state.f['armor.mat'] ? null : a && ARMOR_MAT[armorMat(a)];
+    if (d && state.f['armor.hp.max'] === undefined){
+      Object.assign(state.f, {'armor.mat': armorMat(a), 'armor.hard': String(d.hard), 'armor.hp.max': String(d.hp)}); save(); } }
   // o antigo PV do escudo era texto "atual/máx"
   if (state.f['shield.hp.max'] === undefined && state.f['shield.hp']){
     const m = /^\s*(\d+)\s*(?:\/\s*(\d+))?\s*$/.exec(String(state.f['shield.hp']));
@@ -1588,6 +1600,15 @@ function compute(){
     [profLabel(acR).replace('Proficiência', 'Proficiência em armadura'), sg(acProf)],
     ['Bônus CA da armadura', sg(aci)], ['Outros bônus', sg(acm)]], String(ac),
     worn ? '' : 'A armadura não está vestida (caixinha Vestindo): a CA usa a proficiência sem armadura e ignora o bônus, o limite de Destreza e as penalidades dela.');
+  // armadura: Dureza, PV e LQ vêm do material (Danificando armadura); PV atual vazio conta como cheio
+  const arMax = Math.max(0, n('armor.hp.max')), arBT = Math.floor(arMax / 2);
+  const arCur = v('armor.hp.cur') === '' ? arMax : Math.max(0, n('armor.hp.cur'));
+  out('armor.bt', arMax ? arBT : '—');
+  setInfo('armor.bt', 'Limiar de Quebra da armadura', [['PV máximo', String(arMax)]], String(arBT),
+    'É sempre a metade do PV máximo. Tecido: Dureza 1, PV 4, LQ 2. Couro: 4, 16, 8. Metal: 9, 36, 18.');
+  out('armor.state', !arMax ? '—' : arCur <= 0 ? 'Destruída' : arCur <= arBT ? 'Quebrada' : 'Inteira');
+  setInfo('armor.state', 'Estado da armadura', [['PV atual', String(arCur)], ['Limiar de Quebra', String(arBT)]], null,
+    'Inteira: PV acima do LQ. Quebrada: PV no LQ ou abaixo. Destruída: PV 0. É improvável que a armadura sofra dano (Livro Básico, p. 272).');
   // escudo: LQ (limiar de quebra) é metade do PV máximo; PV atual vazio conta como cheio; quebrado não dá bônus
   const shMax = Math.max(0, n('shield.hp.max')), shBT = Math.floor(shMax / 2);
   const shCur = v('shield.hp.cur') === '' ? shMax : Math.max(0, n('shield.hp.cur'));
@@ -1996,6 +2017,15 @@ Armadura completa|h|6|0|-3|-3 m|18|4|Placas|Baluarte`.split('\n').map(l => {
   const [name, cat, item, cap, check, speed, str, bulk, group, traits] = l.split('|');
   return {name, cat, item, cap, check, speed, str, bulk, group, traits};
 });
+// Danificando armadura: o material decide Dureza, PV e LQ (LQ = metade do PV)
+const ARMOR_MAT = {tecido: {hard: 1, hp: 4}, couro: {hard: 4, hp: 16}, metal: {hard: 9, hp: 36}};
+const armorMat = a => /^(roupa de explorador|armadura acolchoada)$/i.test(a.name) ? 'tecido' : /^(couro|couro batido|gib[aã]o de peles)$/i.test(a.name) ? 'couro' : 'metal';
+function setArmorMat(m){
+  const d = ARMOR_MAT[m]; if (!d) return;
+  Object.assign(state.f, {'armor.mat': m, 'armor.hard': String(d.hard), 'armor.hp.max': String(d.hp), 'armor.hp.cur': ''});
+  ['armor.mat','armor.hard','armor.hp.max','armor.hp.cur'].forEach(k => fillEl(document.querySelector(`[data-k="${k}"]`)));
+}
+document.querySelector('[data-k="armor.mat"]').addEventListener('change', e => { if (ARMOR_MAT[e.target.value]){ setArmorMat(e.target.value); save(); compute(); } });
 const ARMOR_PROF = {u:'aprof.unarmored', l:'aprof.light', m:'aprof.medium', h:'aprof.heavy'};
 document.getElementById('armor-list').innerHTML = ARMORS.map(a => `<option value="${a.name}">`).join('');
 const findByName = (list, name) => list.find(x => normW(x.name) === normW(name));
@@ -2006,6 +2036,7 @@ document.querySelector('[data-k="armor.name"]').addEventListener('change', e => 
     'armor.bulk': a.bulk, 'armor.group': a.group, 'armor.traits': a.traits.split(',').map(t => t.trim()).filter(Boolean).join(', '),
     'ac.prof': String(parseInt(v(ARMOR_PROF[a.cat]), 10) || 0)});
   ['ac.item','ac.cap','armor.check','armor.speed','armor.str','armor.bulk','armor.group','ac.prof'].forEach(k => fillEl(document.querySelector(`[data-k="${k}"]`)));
+  setArmorMat(armorMat(a));
   save(); renderTraits(); compute();
 });
 
