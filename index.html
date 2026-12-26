@@ -278,6 +278,10 @@ body.fav-mode section[data-tab="pet"] h2 > span:first-child::after{content:" · 
 #pop p{margin:var(--pad) 0 0;font-size:11px;color:var(--muted)}
 .stepper{display:grid;grid-template-columns:2.4rem minmax(0,1fr) 2.4rem;gap:var(--pad);align-items:stretch}
 .stepper button{font-size:18px;line-height:1;padding:var(--pad) 0;font-weight:700}
+.hero-quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--pad)}
+.hero-quick button{font-weight:700;font-size:15px;padding:var(--pad) 0}
+.hero-quick button:disabled{opacity:.35;cursor:default}
+section.collapsed .hero-quick{margin-bottom:0}
 .stepper button:disabled{opacity:.35;cursor:default}
 /* pontos de foco são preenchidos à mão: o número fica com cara de campo, não de valor calculado */
 .stepper output{font-size:18px;display:flex;align-items:center;justify-content:center;background:var(--field);border:1px solid var(--line);border-radius:5px;color:var(--ink)}
@@ -378,13 +382,11 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
   </section>
 
   <section data-tab="attr">
-    <h2>Pontos de Herói</h2>
-    <div class="stepper" style="max-width:14rem">
-      <button type="button" data-hero="-1" aria-label="Gastar 1 ponto de herói">−</button>
-      <output id="hero-val" aria-live="polite"></output>
-      <button type="button" data-hero="1" aria-label="Ganhar 1 ponto de herói">+</button>
+    <h2 class="h-val"><span>Pontos de Herói</span><span class="hv"><b id="hero-val" aria-live="polite"></b>/3</span></h2>
+    <div class="hero-quick keep" aria-label="Mudar pontos de herói">
+      <button type="button" data-hero="-1" aria-label="Gastar 1 ponto de herói">−1</button>
+      <button type="button" data-hero="1" aria-label="Ganhar 1 ponto de herói">+1</button>
     </div>
-    <p class="note">Vão de 0 a 3. Você começa cada sessão com 1.</p>
   </section>
 
   <section class="wide" data-tab="attr">
@@ -781,7 +783,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
 
 <script>
 // versão desta cópia da ficha; tools/versao.py troca este valor antes de cada commit
-const APP_VERSION = '2026-12-26 19:21:07';
+const APP_VERSION = '2026-12-26 19:30:04';
 const STORE = 'pf2-ficha-v1';
 const ATTRS = ['FOR','DES','CON','INT','SAB','CAR'];
 const ATTR_NAMES = {FOR:'Força',DES:'Destreza',CON:'Constituição',INT:'Inteligência',SAB:'Sabedoria',CAR:'Carisma'};
