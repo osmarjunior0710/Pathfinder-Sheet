@@ -423,12 +423,15 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
       <label class="f">PV Temporário<input type="number" data-k="hp.temp" min="0"></label>
       <label class="f">PV Máximo<output data-out="hp.max"></output></label>
     </div>
-    <div class="grid g3" style="margin-top:var(--pad)">
+    <div class="grid g3" id="conds" style="margin-top:var(--pad)">
       <label class="f">Morrendo<input type="number" min="0" max="4" data-k="dying"></label>
       <label class="f">Ferido<input type="number" min="0" max="3" data-k="wounded"></label>
       <label class="f">Condenado<input type="number" min="0" max="3" data-k="doomed"></label>
     </div>
-    <h3>Outros</h3>
+  </section>
+
+  <section data-tab="combat">
+    <h2>Sentidos e Resistências</h2>
     <div class="grid g2">
       <label class="f">Sentidos<input data-k="senses"></label>
       <label class="f">Resistências<input data-k="resist"></label>
@@ -793,7 +796,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
 
 <script>
 // versão desta cópia da ficha; tools/versao.py troca este valor antes de cada commit
-const APP_VERSION = '2026-12-26 22:06:58';
+const APP_VERSION = '2026-12-26 22:27:53';
 const STORE = 'pf2-ficha-v1';
 const ATTRS = ['FOR','DES','CON','INT','SAB','CAR'];
 const ATTR_NAMES = {FOR:'Força',DES:'Destreza',CON:'Constituição',INT:'Inteligência',SAB:'Sabedoria',CAR:'Carisma'};
@@ -1649,6 +1652,11 @@ document.addEventListener('click', e => {
   save(); renderHero();
 });
 
+// Morrendo, Ferido e Condenado ficam visíveis com o grupo recolhido enquanto algum deles tiver valor
+function syncConds(){
+  document.getElementById('conds').classList.toggle('keep', ['dying', 'wounded', 'doomed'].some(k => n(k) > 0));
+}
+
 // ---------- cálculos ----------
 // INFO guarda, para cada campo calculado, as parcelas mostradas no popup do "i"
 const INFO = {};
@@ -1668,6 +1676,7 @@ function check(key, attr, armorPen=0){
   return { total: m + p + it + ms + armorPen, parts };
 }
 function compute(){
+  syncConds();
   const lvl = n('level');
   // subtítulo do cabeçalho: "Nome, o Classe nível N"
   const nome = String(v('name')).trim(), classe = String(v('class')).trim();
