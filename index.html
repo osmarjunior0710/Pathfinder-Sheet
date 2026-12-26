@@ -9,6 +9,8 @@
 :root{
   /* espaçamento padrão da ficha: 5px em tudo (padding, gap, margem). Use sempre var(--pad). */
   --pad:5px;
+  /* altura única dos campos e seletores (a mesma dos botões e das caixas de resultado) */
+  --ctl:32px;
   /* espaço entre os grupos (blocos) da ficha */
   --group-gap:calc(var(--pad) * 2);
   --bg:#e8eaee; --card:#fbfbfc; --ink:#1f2330; --muted:#6a7080; --line:#cfd3dc;
@@ -53,8 +55,9 @@ section.wide{grid-column:1/-1}
 h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin:0 0 var(--pad)}
 h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:var(--pad) 0}
 label.f,div.f{display:flex;flex-direction:column;gap:var(--pad);font-size:11px;color:var(--muted);min-width:0}
-input,select,textarea{font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);
+input,select,textarea{font:inherit;font-size:14px;color:var(--ink);background:var(--field);border:1px solid var(--line);
   border-radius:5px;padding:var(--pad);width:100%;min-width:0}
+input:not([type=checkbox]):not([type=radio]),select{min-height:var(--ctl)}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--focus);outline-offset:-1px;border-color:transparent}
 input[type=number]{text-align:center;-moz-appearance:textfield}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
@@ -67,7 +70,7 @@ textarea{resize:vertical;min-height:70px}
 .g6{grid-template-columns:repeat(6,minmax(0,1fr))}
 @media (max-width:520px){.g6{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .big{font-size:20px;font-weight:700;text-align:center;background:var(--out);border-radius:6px;padding:var(--pad) 0;display:block}
-output{display:block;white-space:nowrap;text-align:center;font-weight:700;background:var(--out);border-radius:5px;padding:var(--pad)}
+output{display:flex;align-items:center;justify-content:center;min-height:var(--ctl);white-space:nowrap;text-align:center;font-weight:700;background:var(--out);border-radius:5px;padding:var(--pad)}
 #attrs,#cp-attrs{row-gap:calc(var(--pad) * 3)}
 .cpgear-head,.cpgear-row{display:grid;grid-template-columns:minmax(0,1fr) 3.2rem 4.5rem;gap:var(--pad);align-items:center}
 .cpgear-head{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
@@ -80,7 +83,7 @@ output{display:block;white-space:nowrap;text-align:center;font-weight:700;backgr
 .attr-box .an{font-size:13px;color:var(--ink)}
 .attr-box .an b{color:var(--accent);letter-spacing:.04em}
 .attr-box .stepper{grid-template-columns:1.8rem minmax(0,1fr) 1.8rem}
-.attr-box .stepper input{font-size:16px;font-weight:600}
+.attr-box .stepper input{font-size:16px;font-weight:600;height:var(--ctl);padding-top:0;padding-bottom:0}
 .rows{display:grid;gap:var(--pad)}
 .row{display:grid;grid-template-columns:minmax(0,1fr) 2.8rem 3.4rem 2.8rem 2.8rem 3.2rem;gap:var(--pad);align-items:center}
 .row.head{font-size:10px;color:var(--muted);text-transform:uppercase;text-align:center}
@@ -133,7 +136,6 @@ section.collapsed .sec-tools .fold-sec svg{transform:rotate(-90deg)}
 .spell.on{background:var(--prep-bg);border-color:var(--prep-line)}
 .spell-sep{display:flex;align-items:center;gap:var(--pad);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:var(--pad) 0}
 .spell-sep::after{content:"";flex:1;border-top:1px solid var(--line)}
-.spell .r1{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--pad);align-items:end}
 .spell .r3{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto auto;gap:var(--pad);align-items:center;font-size:11px;color:var(--muted)}
 .spell .r3 input[type=checkbox]{width:18px;height:18px;margin:0}
 .spell .comps{display:flex;align-items:center;gap:var(--pad);font-size:11px;color:var(--muted)}
@@ -282,9 +284,10 @@ body.fav-mode section[data-tab="pet"] h2 > span:first-child::after{content:" · 
 .hero-quick button{font-weight:700;font-size:15px;padding:var(--pad) 0}
 .hero-quick button:disabled{opacity:.35;cursor:default}
 section.collapsed .hero-quick{margin-bottom:0}
+.stepper button,.stepper output{height:var(--ctl);padding-top:0;padding-bottom:0}
 .stepper button:disabled{opacity:.35;cursor:default}
 /* pontos de foco são preenchidos à mão: o número fica com cara de campo, não de valor calculado */
-.stepper output{font-size:18px;display:flex;align-items:center;justify-content:center;background:var(--field);border:1px solid var(--line);border-radius:5px;color:var(--ink)}
+.stepper output{font-size:16px;display:flex;align-items:center;justify-content:center;background:var(--field);border:1px solid var(--line);border-radius:5px;color:var(--ink)}
 .tab-off{display:none}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
   background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.08);
@@ -382,7 +385,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
   </section>
 
   <section data-tab="attr">
-    <h2 class="h-val"><span>Pontos de Herói</span><span class="hv"><b id="hero-val" aria-live="polite"></b>/3</span></h2>
+    <h2 class="h-val"><span>Pontos de Herói</span><span class="hv"><b id="hero-val" aria-live="polite"></b></span></h2>
     <div class="hero-quick keep" aria-label="Mudar pontos de herói">
       <button type="button" data-hero="-1" aria-label="Gastar 1 ponto de herói">−1</button>
       <button type="button" data-hero="1" aria-label="Ganhar 1 ponto de herói">+1</button>
@@ -783,7 +786,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
 
 <script>
 // versão desta cópia da ficha; tools/versao.py troca este valor antes de cada commit
-const APP_VERSION = '2026-12-26 19:30:04';
+const APP_VERSION = '2026-12-26 19:41:15';
 const STORE = 'pf2-ficha-v1';
 const ATTRS = ['FOR','DES','CON','INT','SAB','CAR'];
 const ATTR_NAMES = {FOR:'Força',DES:'Destreza',CON:'Constituição',INT:'Inteligência',SAB:'Sabedoria',CAR:'Carisma'};
@@ -1405,10 +1408,7 @@ function renderSpells(){
   const box = document.getElementById('spells');
   const card = (sp,i) => `
     <div class="strike spell${sp.prep ? ' on' : ''}">
-      <div class="r1">
-        <input data-p="${i}.name" placeholder="Título" aria-label="Título da magia">
-        <button class="del" data-pdel="${i}" title="Apagar magia">✕</button>
-      </div>
+      <input data-p="${i}.name" placeholder="Título" aria-label="Título da magia">
       <div class="grid g2">
         <label class="inbox"><span>Tipo</span><select id="sp${i}-type" data-p="${i}.type">${opt(SPELL_TYPES)}</select></label>
         <label class="inbox"><span>Trad.</span><select id="sp${i}-trad" data-p="${i}.trad">${opt(SPELL_TRADS)}</select></label>
@@ -1424,6 +1424,7 @@ function renderSpells(){
         <label class="chk" title="Somático"><input type="checkbox" data-p="${i}.s"> S</label>
         <label class="chk" title="Verbal"><input type="checkbox" data-p="${i}.v"> V</label>
       </div>
+      <div class="card-foot"><button type="button" class="remove" data-pdel="${i}" title="Apaga esta magia">Remover</button></div>
     </div>`;
   // preparadas em cima, inativas embaixo, com uma linha separando (os índices continuam os da lista salva)
   const idx = state.spells.map((sp,i) => i);
@@ -1595,7 +1596,7 @@ const HERO_CAP = 3;
 const heroNow = () => Math.max(0, Math.min(HERO_CAP, n('hero')));
 function renderHero(){
   const h = heroNow();
-  document.getElementById('hero-val').textContent = h;
+  document.getElementById('hero-val').textContent = h + '/' + HERO_CAP;
   document.querySelector('[data-hero="-1"]').disabled = h <= 0;
   document.querySelector('[data-hero="1"]').disabled = h >= HERO_CAP;
 }
@@ -2388,7 +2389,7 @@ document.getElementById('strikes').addEventListener('click', e => {
 document.getElementById('spells').addEventListener('click', e => {
   const i = e.target.dataset.pdel;
   if (i === undefined) return;
-  if (!armed(e.target, 'Apagar?')) return;
+  if (!armed(e.target, 'Remover?')) return;
   state.spells.splice(+i, 1); save(); renderSpells(); compute();
 });
 document.getElementById('add-spell').onclick = () => {
