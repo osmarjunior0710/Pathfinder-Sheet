@@ -134,8 +134,15 @@ section.collapsed .sec-tools .fold-sec svg{transform:rotate(-90deg)}
 .only-tr input{width:16px;height:16px;margin:0}
 .note{font-size:11px;color:var(--muted);margin:var(--pad) 0 0}
 .spell.on{background:var(--prep-bg);border-color:var(--prep-line)}
-.spell-sep{display:flex;align-items:center;gap:var(--pad);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:var(--pad) 0}
-.spell-sep::after{content:"";flex:1;border-top:1px solid var(--line)}
+.spell .r1{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--pad);align-items:center}
+.spell-group > summary{display:flex;align-items:center;gap:var(--pad);cursor:pointer;list-style:none;padding:var(--pad) 0;user-select:none}
+.spell-group > summary::-webkit-details-marker{display:none}
+.spell-group > summary::before{content:"";flex:none;width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
+.spell-group[open] > summary::before{transform:rotate(45deg)}
+@media (prefers-reduced-motion: reduce){.spell-group > summary::before{transition:none}}
+.spell-top > summary{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.spell-top > summary::after{content:"";flex:1;border-top:1px solid var(--line)}
+.spell-type > summary{font-size:13px;font-weight:700;color:var(--ink)}
 .spell .r3{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto auto;gap:var(--pad);align-items:center;font-size:11px;color:var(--muted)}
 .spell .r3 input[type=checkbox]{width:18px;height:18px;margin:0}
 .spell .comps{display:flex;align-items:center;gap:var(--pad);font-size:11px;color:var(--muted)}
@@ -196,7 +203,7 @@ textarea.notes{min-height:0}
 .strike .spin[aria-pressed="true"]{color:var(--accent)}
 .strike .spin[aria-pressed="true"] svg{fill:currentColor}
 /* na aba Favoritos, o grupo Ataques mostra só os cards fixados */
-body.fav-mode #strikes .strike:not(.faved),body.fav-mode #add-strike,body.fav-mode [data-sec="combat-ataques"] > .note{display:none}
+body.fav-mode #add-spell,body.fav-mode #spells-empty,body.fav-mode [data-sec="magic-magias"] > .note,body.fav-mode #strikes .strike:not(.faved),body.fav-mode #add-strike,body.fav-mode [data-sec="combat-ataques"] > .note{display:none}
 @media (max-width:520px){
   .row{grid-template-columns:minmax(0,1fr) 2rem 2.7rem 2.1rem 2.1rem 3.3rem;gap:var(--pad)}
   .row output .info{margin-left:var(--pad)}
@@ -786,7 +793,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
 
 <script>
 // versão desta cópia da ficha; tools/versao.py troca este valor antes de cada commit
-const APP_VERSION = '2026-12-26 19:41:15';
+const APP_VERSION = '2026-12-26 22:06:58';
 const STORE = 'pf2-ficha-v1';
 const ATTRS = ['FOR','DES','CON','INT','SAB','CAR'];
 const ATTR_NAMES = {FOR:'Força',DES:'Destreza',CON:'Constituição',INT:'Inteligência',SAB:'Sabedoria',CAR:'Carisma'};
@@ -848,7 +855,20 @@ if (!curId || !loadSheet(curId)){
 let state = load() || blank();
 
 function blank(){ return { f:{}, strikes:[newStrike('Punho')], spells:[] }; }
-const SPELL_TYPES = ['Magias', 'Truques', 'Foco', 'Inata'];
+const SPELL_TYPES = ['Truques', 'Magias', 'Foco', 'Inata'];
+// grupos recolhidos da lista de magias (chaves "prep", "off", "prep:Truques"...): ficam no aparelho, fora da ficha
+// favoritos por magia (como nos ataques): ids das magias fixadas, por aparelho
+const FAV_SPELLS_KEY = 'pf2-ficha-v1-favoritos-magias';
+let favSpells = null;   // null = nunca usado neste aparelho
+try { favSpells = JSON.parse(localStorage.getItem(FAV_SPELLS_KEY)); } catch(e) { favSpells = null; }
+const saveFavSpells = () => { try { localStorage.setItem(FAV_SPELLS_KEY, JSON.stringify(favSpells || [])); } catch(e) {} };
+let spellsFavMode = false;   // a lista de magias é desenhada de outro jeito na aba Favoritos
+const SPELL_CLOSED_KEY = STORE + '-magias-recolhidas';
+let spellClosed = new Set();
+try { spellClosed = new Set(JSON.parse(localStorage.getItem(SPELL_CLOSED_KEY)) || []); } catch(e) {}
+const saveSpellClosed = () => { try { localStorage.setItem(SPELL_CLOSED_KEY, JSON.stringify([...spellClosed])); } catch(e) {} };
+// abre os grupos onde a magia está (ao criar ou mudar de grupo, ela não pode sumir num grupo fechado)
+const openSpellGroups = sp => { const g = sp.prep ? 'prep' : 'off'; spellClosed.delete(g); spellClosed.delete(g + ':' + sp.type); saveSpellClosed(); };
 // nomes antigos dos tipos, para cards já salvos
 const OLD_SPELL_TYPES = {'Truques Mágicos':'Truques', 'Magia de Foco':'Foco', 'Magia Inata':'Inata'};
 const SPELL_TRADS = ['Arcanas', 'Primais', 'Ocultistas', 'Divinas'];
@@ -857,9 +877,10 @@ function defaultTrad(){
   const t = String(v('spell.trad')).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   return ({arca:'Arcanas', prim:'Primais', ocul:'Ocultistas', divi:'Divinas'})[t.slice(0,4)] || 'Arcanas';
 }
-function newSpell(){ return {name:'', type:'Magias', trad:defaultTrad(), prep:false, circle:1, actions:2, desc:'', m:false, s:false, v:false}; }
+function newSpell(){ return {id:newStrikeId(), name:'', type:'Magias', trad:defaultTrad(), prep:false, circle:1, actions:2, desc:'', m:false, s:false, v:false}; }
 // cards do formato anterior: guarda o que existia no texto livre
 function migrateSpell(sp){
+  if (!sp.id) sp.id = newStrikeId();
   if (sp.type !== undefined){ if (OLD_SPELL_TYPES[sp.type]) sp.type = OLD_SPELL_TYPES[sp.type]; return sp; }
   const extra = [['Alcance', sp.range], ['Área / Alvos', sp.area], ['Duração', sp.duration], ['Dano', sp.dice],
                  ['Traços', sp.traits], ['Elevada', sp.heightened]].filter(([,x]) => x && String(x).trim());
@@ -1406,9 +1427,13 @@ function renderSpells(){
   if (JSON.stringify(state.spells) !== before) save();
   const opt = list => list.map(o => `<option>${o}</option>`).join('');
   const box = document.getElementById('spells');
-  const card = (sp,i) => `
-    <div class="strike spell${sp.prep ? ' on' : ''}">
-      <input data-p="${i}.name" placeholder="Título" aria-label="Título da magia">
+  const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const card = (sp,i) => { const faved = (favSpells || []).includes(sp.id); return `
+    <div class="strike spell${sp.prep ? ' on' : ''}${faved ? ' faved' : ''}">
+      <div class="r1">
+        <input data-p="${i}.name" placeholder="Título" aria-label="Título da magia">
+        <button type="button" class="spin" data-spin="${sp.id}" aria-pressed="${faved}" aria-label="Fixar ${esc(sp.name || 'magia')} nos favoritos" title="${faved ? 'Tirar dos favoritos' : 'Fixar nos favoritos'}">${STRIKE_PIN}</button>
+      </div>
       <div class="grid g2">
         <label class="inbox"><span>Tipo</span><select id="sp${i}-type" data-p="${i}.type">${opt(SPELL_TYPES)}</select></label>
         <label class="inbox"><span>Trad.</span><select id="sp${i}-trad" data-p="${i}.trad">${opt(SPELL_TRADS)}</select></label>
@@ -1425,13 +1450,30 @@ function renderSpells(){
         <label class="chk" title="Verbal"><input type="checkbox" data-p="${i}.v"> V</label>
       </div>
       <div class="card-foot"><button type="button" class="remove" data-pdel="${i}" title="Apaga esta magia">Remover</button></div>
-    </div>`;
-  // preparadas em cima, inativas embaixo, com uma linha separando (os índices continuam os da lista salva)
-  const idx = state.spells.map((sp,i) => i);
-  const on = idx.filter(i => state.spells[i].prep), off = idx.filter(i => !state.spells[i].prep);
-  box.innerHTML =
-    (on.length ? `<div class="spell-sep">Preparadas · ${on.length}</div>` + on.map(i => card(state.spells[i], i)).join('') : '') +
-    (off.length ? `<div class="spell-sep">Inativas · ${off.length}</div>` + off.map(i => card(state.spells[i], i)).join('') : '');
+    </div>`; };
+  // dois grupos (preparadas e inativas) que abrem e fecham; dentro, um subgrupo por tipo, em ordem alfabética
+  // (os índices continuam os da lista salva, então a ordem aqui é só visual)
+  const nameOf = i => String(state.spells[i].name || '').trim();
+  const byName = (a, b) => nameOf(a).localeCompare(nameOf(b), 'pt-BR', {sensitivity: 'base'}) || a - b;
+  const idx = state.spells.map((sp, i) => i);
+  const group = (g, label, list) => {
+    if (!list.length) return '';
+    const types = [...SPELL_TYPES, ...new Set(list.map(i => state.spells[i].type).filter(t => !SPELL_TYPES.includes(t)))];
+    const subs = types.map(t => {
+      const mine = list.filter(i => state.spells[i].type === t).sort(byName);
+      return mine.length ? `<details class="spell-group spell-type" data-g="${g}:${esc(t)}"${spellClosed.has(g + ':' + t) ? '' : ' open'}>
+        <summary>${esc(t || 'Sem tipo')} · ${mine.length}</summary>${mine.map(i => card(state.spells[i], i)).join('')}</details>` : '';
+    }).join('');
+    return `<details class="spell-group spell-top" data-g="${g}"${spellClosed.has(g) ? '' : ' open'}><summary>${label} · ${list.length}</summary>${subs}</details>`;
+  };
+  const typeRank = i => { const k = SPELL_TYPES.indexOf(state.spells[i].type); return k < 0 ? SPELL_TYPES.length : k; };
+  if (spellsFavMode){
+    // na aba Favoritos: só as magias fixadas, sem grupos, na ordem tipo e nome
+    box.innerHTML = idx.filter(i => (favSpells || []).includes(state.spells[i].id))
+      .sort((a, b) => typeRank(a) - typeRank(b) || byName(a, b)).map(i => card(state.spells[i], i)).join('');
+  } else {
+    box.innerHTML = group('prep', 'Preparadas', idx.filter(i => state.spells[i].prep)) + group('off', 'Inativas', idx.filter(i => !state.spells[i].prep));
+  }
   box.querySelectorAll('[data-p]').forEach(el => {
     const [i,k] = el.dataset.p.split('.');
     const val = state.spells[i][k];
@@ -2368,9 +2410,10 @@ function onChange(e){
   } else if (el.dataset.p){
     const [i,k] = el.dataset.p.split('.');
     state.spells[i][k] = el.type === 'checkbox' ? el.checked : el.value;
-    if (k === 'prep' && e.type === 'change'){
+    if ((k === 'prep' || k === 'type') && e.type === 'change'){
+      openSpellGroups(state.spells[i]);   // a magia muda de grupo: abre o grupo para onde ela foi
       save(); renderSpells();
-      document.querySelector(`[data-p="${i}.prep"]`)?.focus();
+      document.querySelector(`[data-p="${i}.${k}"]`)?.focus();
       return;
     }
   } else return;
@@ -2390,11 +2433,19 @@ document.getElementById('spells').addEventListener('click', e => {
   const i = e.target.dataset.pdel;
   if (i === undefined) return;
   if (!armed(e.target, 'Remover?')) return;
-  state.spells.splice(+i, 1); save(); renderSpells(); compute();
+  state.spells.splice(+i, 1); save(); renderSpells(); compute(); syncSpellFavs();
 });
+// lembra os grupos de magias que ficaram fechados
+document.getElementById('spells').addEventListener('toggle', e => {
+  const d = e.target;
+  if (!d.dataset || d.dataset.g === undefined) return;
+  if (d.open) spellClosed.delete(d.dataset.g); else spellClosed.add(d.dataset.g);
+  saveSpellClosed();
+}, true);
 document.getElementById('add-spell').onclick = () => {
   if (!Array.isArray(state.spells)) state.spells = [];
-  state.spells.push(newSpell()); save(); renderSpells(); compute();
+  const ns = newSpell(); openSpellGroups(ns);
+  state.spells.push(ns); save(); renderSpells(); compute();
   const last = document.querySelector(`[data-p="${state.spells.length - 1}.name"]`);
   if (last) last.focus();
 };
@@ -2519,7 +2570,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(fals
 // troca a ficha aberta: guarda a atual, carrega a outra e redesenha tudo
 function switchTo(id, st){
   curId = id; state = st; save();
-  fillInputs(); compute(); growNotes(); syncStrikeFavs(); showTab(curTab);
+  fillInputs(); compute(); growNotes(); syncStrikeFavs(); syncSpellFavs(); showTab(curTab);
 }
 function openSheet(id){ save(); switchTo(id, loadSheet(id) || blank()); }
 function renderSheets(){
@@ -2656,7 +2707,7 @@ document.querySelectorAll('main > section[data-tab]').forEach(sec => {
   tools.innerHTML = `<button type="button" class="mv" data-mv="-1" aria-label="Subir ${name}">↑</button>`
     + `<button type="button" class="mv" data-mv="1" aria-label="Descer ${name}">↓</button>`
     + `<button type="button" class="fold-sec" aria-expanded="true" aria-label="Recolher ou expandir ${name}" title="Recolher / expandir">${FOLD_SVG}</button>`
-    + (sec.dataset.sec === 'combat-ataques' ? '' : `<button type="button" class="pin" aria-pressed="false" aria-label="Fixar ${name} nos favoritos" title="Fixar nos favoritos">${PIN_SVG}</button>`);
+    + (['combat-ataques', 'magic-magias'].includes(sec.dataset.sec) ? '' : `<button type="button" class="pin" aria-pressed="false" aria-label="Fixar ${name} nos favoritos" title="Fixar nos favoritos">${PIN_SVG}</button>`);
   h.append(tools);
 });
 // grupos renomeados: o id antigo passa para o novo, para não perder favoritos e recolhidos
@@ -2684,6 +2735,27 @@ document.getElementById('strikes').addEventListener('click', e => {
   b.setAttribute('aria-pressed', String(on)); b.title = on ? 'Tirar dos favoritos' : 'Fixar nos favoritos';
   b.closest('.strike').classList.toggle('faved', on);
   syncStrikeFavs(); showTab(curTab);
+});
+// Magias: o alfinete também fica em cada card. Quem tinha fixado o grupo todo fica com todas as magias fixadas.
+state.spells.forEach(sp => { if (!sp.id) sp.id = newStrikeId(); });
+if (favSpells === null){ favSpells = favs.includes('magic-magias') ? state.spells.map(sp => sp.id) : []; saveFavSpells(); }
+function syncSpellFavs(){
+  favSpells = favSpells.filter(id => state.spells.some(sp => sp.id === id));
+  const k = favs.indexOf('magic-magias');
+  if (favSpells.length && k < 0) favs.push('magic-magias');
+  if (!favSpells.length && k >= 0) favs.splice(k, 1);
+  saveFavSpells(); saveFavs();
+}
+syncSpellFavs();
+document.getElementById('spells').addEventListener('click', e => {
+  const b = e.target.closest('[data-spin]');
+  if (!b) return;
+  const id = b.dataset.spin, k = favSpells.indexOf(id), on = k < 0;
+  if (on) favSpells.push(id); else favSpells.splice(k, 1);
+  syncSpellFavs();
+  if (spellsFavMode){ renderSpells(); }   // na aba Favoritos a magia desfixada sai da lista
+  else { b.setAttribute('aria-pressed', String(on)); b.title = on ? 'Tirar dos favoritos' : 'Fixar nos favoritos'; b.closest('.strike').classList.toggle('faved', on); }
+  showTab(curTab);
 });
 // grupos recolhidos (por aparelho, como os favoritos)
 const FOLD_KEY = STORE + '-recolhidos';
@@ -2718,6 +2790,7 @@ function showTab(t){
   curTab = t;
   const fav = t === 'fav';
   document.body.classList.toggle('fav-mode', fav);
+  if (fav !== spellsFavMode){ spellsFavMode = fav; renderSpells(); }
   document.querySelectorAll('main > section').forEach(sec => {
     let on;
     if (sec.dataset.tab === 'fav') on = fav && favs.length === 0;
