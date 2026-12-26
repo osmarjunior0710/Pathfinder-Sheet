@@ -247,6 +247,15 @@ body.fav-mode section[data-tab="pet"] h2 > span:first-child::after{content:" · 
 #io,#hpdlg{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;
   padding:max(var(--pad),env(safe-area-inset-top,0px)) max(var(--pad),env(safe-area-inset-right,0px)) max(var(--pad),env(safe-area-inset-bottom,0px)) max(var(--pad),env(safe-area-inset-left,0px))}
 #io .box,#hpdlg .box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:var(--pad);width:min(640px,100%);display:grid;gap:var(--pad)}
+#sheets{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:var(--pad)}
+#sheets .box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:var(--pad);width:min(480px,100%);max-height:100%;overflow:auto;display:grid;gap:var(--pad)}
+#sheets .btns{display:flex;flex-wrap:wrap;gap:var(--pad);justify-content:flex-end}
+.sheet-row{display:flex;align-items:center;gap:var(--pad);border:1px solid var(--line);border-radius:8px;padding:var(--pad)}
+.sheet-row.cur{border-color:var(--accent)}
+.sheet-row .sinfo{flex:1;min-width:0;text-align:left;display:flex;flex-direction:column;background:transparent;border:0;padding:0;color:var(--ink);font:inherit}
+.sheet-row .sinfo b{overflow-wrap:anywhere}
+.sheet-row .sinfo small{color:var(--muted)}
+.sheet-row.cur .info small{color:var(--accent)}
 #io textarea{min-height:240px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace}
 #io .btns,#hpdlg .btns{display:flex;flex-wrap:wrap;gap:var(--pad);justify-content:flex-end}
 /* "i" informativo e popup */
@@ -304,7 +313,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
     </button>
     <div id="menu" role="menu" hidden>
-      <button id="btn-new" role="menuitem">Nova ficha</button>
+      <button id="btn-new" role="menuitem">Fichas</button>
       <button id="btn-export" role="menuitem">Exportar</button>
       <button id="btn-import" role="menuitem">Importar</button>
     </div>
@@ -328,6 +337,15 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
   <span>Tem uma versão nova da ficha.</span>
   <button type="button" id="update-go" class="primary">Atualizar</button>
 </div>
+<div id="sheets" hidden>
+  <div class="box" role="dialog" aria-labelledby="sheets-t">
+    <h2 id="sheets-t">Fichas</h2>
+    <div id="sheets-list" style="display:grid;gap:var(--pad)"></div>
+    <p class="note" id="sheets-note" style="margin:0"></p>
+    <div class="btns"><button type="button" id="sheets-x">Fechar</button><button type="button" id="sheets-new" class="primary">+ Nova ficha</button></div>
+  </div>
+</div>
+
 <div id="io" hidden>
   <div class="box" role="dialog" aria-labelledby="io-title">
     <h2 id="io-title">Exportar ficha</h2>
@@ -356,8 +374,17 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
       <label class="f">Nível<input type="number" min="1" max="20" data-k="level"></label>
       <label class="f">XP<input type="number" data-k="xp"></label>
       <label class="f">Tamanho<input data-k="size"></label>
-      <label class="f">Pontos de Herói<input type="number" min="0" max="3" data-k="hero"></label>
     </div>
+  </section>
+
+  <section data-tab="attr">
+    <h2>Pontos de Herói</h2>
+    <div class="stepper" style="max-width:14rem">
+      <button type="button" data-hero="-1" aria-label="Gastar 1 ponto de herói">−</button>
+      <output id="hero-val" aria-live="polite"></output>
+      <button type="button" data-hero="1" aria-label="Ganhar 1 ponto de herói">+</button>
+    </div>
+    <p class="note">Vão de 0 a 3. Você começa cada sessão com 1.</p>
   </section>
 
   <section class="wide" data-tab="attr">
@@ -754,7 +781,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
 
 <script>
 // versão desta cópia da ficha; tools/versao.py troca este valor antes de cada commit
-const APP_VERSION = '2026-12-13 03:01:32';
+const APP_VERSION = '2026-12-26 19:21:07';
 const STORE = 'pf2-ficha-v1';
 const ATTRS = ['FOR','DES','CON','INT','SAB','CAR'];
 const ATTR_NAMES = {FOR:'Força',DES:'Destreza',CON:'Constituição',INT:'Inteligência',SAB:'Sabedoria',CAR:'Carisma'};
@@ -793,6 +820,26 @@ Object.assign(DEFAULTS, {'cp.ac.prof':1, 'cp.fort.prof':1, 'cp.ref.prof':1, 'cp.
   'cp.atk1.attr':'FOR', 'cp.atk2.attr':'FOR', 'cp.atk1.prof':1, 'cp.atk2.prof':1, 'cp.atk1.addFor':true, 'cp.atk2.addFor':true});
 ATTRS.forEach(a => DEFAULTS['cp.mod.'+a] = 0);
 
+// ---------- várias fichas no mesmo aparelho ----------
+// cada ficha fica em pf2-ficha-v1-f-<id>; a última aberta volta sozinha. A ficha única antiga vira a primeira.
+const SHEET_PREFIX = STORE + '-f-', CUR_KEY = STORE + '-atual';
+const sheetKey = id => SHEET_PREFIX + id;
+const newSheetId = () => 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+function loadSheet(id){ try{ const s = JSON.parse(localStorage.getItem(sheetKey(id))); return s && s.f ? s : null; }catch(e){ return null; } }
+function sheetIds(){
+  const ids = [];
+  try { for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if (k && k.startsWith(SHEET_PREFIX)) ids.push(k.slice(SHEET_PREFIX.length)); } } catch(e) {}
+  return ids.sort();
+}
+let curId = null;
+try { curId = localStorage.getItem(CUR_KEY); } catch(e) {}
+if (!curId || !loadSheet(curId)){
+  const ids = sheetIds().filter(id => loadSheet(id));
+  curId = ids.length ? ids[ids.length - 1] : newSheetId();
+  if (!ids.length){
+    try { const old = localStorage.getItem(STORE); if (old) localStorage.setItem(sheetKey(curId), old); } catch(e) {}
+  }
+}
 let state = load() || blank();
 
 function blank(){ return { f:{}, strikes:[newStrike('Punho')], spells:[] }; }
@@ -821,8 +868,8 @@ function newStrike(name=''){
     ? {name, attr:'FOR', prof:1, item:'', dice:'1d4', dmgAttr:'FOR', extra:'', type:'Cn', traits:'Acuidade, Ágil, Desarmado, Não-letal', weapon:'Punho'}
     : {name, attr:'FOR', prof:1, item:'', dice:'', dmgAttr:'FOR', extra:'', type:'', traits:''};
 }
-function load(){ try{ const s = JSON.parse(localStorage.getItem(STORE)); return s && s.f ? s : null; }catch(e){ return null; } }
-function save(){ try{ localStorage.setItem(STORE, JSON.stringify(state)); }catch(e){} }
+function load(){ return loadSheet(curId); }
+function save(){ try{ localStorage.setItem(sheetKey(curId), JSON.stringify(state)); localStorage.setItem(CUR_KEY, curId); }catch(e){} }
 // pede ao navegador para não apagar os dados salvos sozinho quando faltar espaço
 try { navigator.storage?.persist?.().catch(() => {}); } catch(e) {}
 
@@ -1513,7 +1560,7 @@ function fillInputs(){
   renderStrikes();
   syncGearStrikes();
   renderSpells();
-  renderFocus();
+  renderFocus(); renderHero();
 }
 
 // ---------- pontos de foco: começam em 0, máximo até 3, atual nunca passa do máximo ----------
@@ -1539,6 +1586,22 @@ document.addEventListener('click', e => {
   else cur = Math.max(0, Math.min(max, cur + d));
   state.f['focus.max'] = max; state.f['focus.cur'] = cur;
   save(); renderFocus();
+});
+
+// ---------- pontos de herói: de 0 a 3 ----------
+const HERO_CAP = 3;
+const heroNow = () => Math.max(0, Math.min(HERO_CAP, n('hero')));
+function renderHero(){
+  const h = heroNow();
+  document.getElementById('hero-val').textContent = h;
+  document.querySelector('[data-hero="-1"]').disabled = h <= 0;
+  document.querySelector('[data-hero="1"]').disabled = h >= HERO_CAP;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-hero]');
+  if (!b) return;
+  state.f.hero = Math.max(0, Math.min(HERO_CAP, heroNow() + parseInt(b.dataset.hero, 10)));
+  save(); renderHero();
 });
 
 // ---------- cálculos ----------
@@ -2449,13 +2512,54 @@ document.getElementById('btn-menu').onclick = e => { e.stopPropagation(); setMen
 document.addEventListener('click', e => { if (!e.target.closest('.menu')) setMenu(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
 
-document.getElementById('btn-new').onclick = e => {
-  if (!armed(e.currentTarget, 'Apagar a atual?')) return;   // o menu fica aberto para o segundo clique
-  state = blank(); save(); fillInputs(); compute(); growNotes();
-  e.currentTarget.classList.remove('armed'); e.currentTarget.textContent = 'Nova ficha';
-  setMenu(false);
-  toast('Ficha nova criada.');
+// ---------- lista de fichas ----------
+// troca a ficha aberta: guarda a atual, carrega a outra e redesenha tudo
+function switchTo(id, st){
+  curId = id; state = st; save();
+  fillInputs(); compute(); growNotes(); syncStrikeFavs(); showTab(curTab);
+}
+function openSheet(id){ save(); switchTo(id, loadSheet(id) || blank()); }
+function renderSheets(){
+  save();
+  const ids = sheetIds(), box = document.getElementById('sheets-list');
+  box.innerHTML = ids.map(id => {
+    const f = (loadSheet(id) || blank()).f, cur = id === curId;
+    const sub = [f.class, f.ancestry, f.level ? 'nível ' + f.level : ''].filter(Boolean).join(' · ');
+    return `<div class="sheet-row${cur ? ' cur' : ''}" data-id="${id}">
+      <button type="button" class="sinfo" data-open="${id}"${cur ? ' disabled' : ''}><b></b><small>${cur ? 'Aberta agora' : 'Abrir'}${sub ? ' · ' : ''}<span></span></small></button>
+      <button type="button" class="remove" data-del="${id}">Apagar</button></div>`;
+  }).join('');
+  ids.forEach(id => {
+    const f = (loadSheet(id) || blank()).f, row = box.querySelector(`[data-id="${id}"]`);
+    row.querySelector('b').textContent = f.name || 'Personagem sem nome';
+    row.querySelector('small span').textContent = [f.class, f.ancestry, f.level ? 'nível ' + f.level : ''].filter(Boolean).join(' · ');
+  });
+  document.getElementById('sheets-note').textContent = ids.length > 1
+    ? 'Toque numa ficha para abrir. A última aberta volta sozinha na próxima vez.'
+    : 'Só existe esta ficha. Crie outra para poder trocar entre elas. Se apagar a última, abre uma ficha em branco.';
+}
+function closeSheets(){ document.getElementById('sheets').hidden = true; }
+document.getElementById('btn-new').onclick = () => { setMenu(false); renderSheets(); document.getElementById('sheets').hidden = false; };
+document.getElementById('sheets-x').onclick = closeSheets;
+document.getElementById('sheets').addEventListener('click', e => { if (e.target.id === 'sheets') closeSheets(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheets(); });
+document.getElementById('sheets-new').onclick = () => {
+  save(); switchTo(newSheetId(), blank()); closeSheets(); toast('Ficha nova criada.');
 };
+document.getElementById('sheets-list').addEventListener('click', e => {
+  const o = e.target.closest('[data-open]');
+  if (o && !o.disabled){ openSheet(o.dataset.open); closeSheets(); toast('Ficha aberta: ' + (state.f.name || 'Personagem sem nome')); return; }
+  const d = e.target.closest('[data-del]');
+  if (!d || !armed(d, 'Apagar?')) return;
+  const id = d.dataset.del;
+  try { localStorage.removeItem(sheetKey(id)); } catch(err) {}
+  if (id === curId){
+    const rest = sheetIds().filter(x => loadSheet(x));
+    if (rest.length) switchTo(rest[rest.length - 1], loadSheet(rest[rest.length - 1]));
+    else switchTo(newSheetId(), blank());
+  }
+  renderSheets(); toast('Ficha apagada.');
+});
 // ---------- exportar / importar arquivo ----------
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closePop(); document.getElementById('io').hidden = true; } });
 function toast(msg, bad){
@@ -2500,9 +2604,9 @@ document.getElementById('file-import').onchange = e => {
   file.text().then(t => {
     const s = JSON.parse(t);
     if (!s || typeof s.f !== 'object' || s.f === null) throw new Error();
-    state = { f: s.f, strikes: Array.isArray(s.strikes) ? s.strikes : [], spells: Array.isArray(s.spells) ? s.spells : [] };
-    save(); fillInputs(); compute(); growNotes();
-    toast('Ficha carregada: ' + (state.f.name || file.name));
+    save();   // a ficha atual fica guardada; o arquivo abre como uma ficha nova
+    switchTo(newSheetId(), { f: s.f, strikes: Array.isArray(s.strikes) ? s.strikes : [], spells: Array.isArray(s.spells) ? s.spells : [] });
+    toast('Ficha carregada como nova: ' + (state.f.name || file.name));
   }).catch(() => toast('Esse arquivo não é uma ficha exportada por aqui.', true))
     .finally(() => e.target.value = '');
 };
@@ -2672,7 +2776,7 @@ setTimeout(checkForUpdate, 3000);
 setInterval(checkForUpdate, 10 * 60 * 1000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkForUpdate(); });
 
-fillInputs(); compute();
+save(); fillInputs(); compute();
 </script>
 </body>
 </html>
