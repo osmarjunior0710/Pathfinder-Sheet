@@ -194,7 +194,11 @@ textarea.notes{min-height:0}
 .chk{display:flex;align-items:center;gap:var(--pad);font-size:11px;color:var(--muted);white-space:nowrap;padding-bottom:var(--pad)}
 .del{padding:var(--pad);color:var(--muted)}
 .card-foot{display:flex;justify-content:flex-end;gap:var(--pad)}
-.remove{color:#fff;background:var(--bad);border-color:var(--bad);font-weight:700;padding:var(--pad) calc(var(--pad) * 3)}
+.remove{position:relative;isolation:isolate;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;
+  color:#fff;background:var(--bad);border-color:var(--bad);font-weight:700;padding:var(--pad) calc(var(--pad) * 3)}
+/* segurar para apagar: o preenchimento escuro cresce em 3 s */
+.remove::before{content:"";position:absolute;z-index:-1;left:0;top:0;bottom:0;width:0;background:rgba(0,0,0,.4)}
+.remove.holding::before{width:100%;transition:width 3s linear}
 .remove:hover{filter:brightness(1.1)}
 .strike .name-cap{display:flex;align-items:center;justify-content:space-between;gap:var(--pad)}
 /* alfinete do card: mesmo jeito do alfinete dos grupos */
@@ -306,7 +310,6 @@ section.collapsed .hero-quick{margin-bottom:0}
 @media (hover:hover){.tabbar button[aria-selected="false"]:hover{color:var(--ink)}}
 /* espaço no fim para a barra de abas (altura medida pelo script em --tabbar-h) */
 main{padding-bottom:calc(var(--tabbar-h, 60px) + var(--pad) + env(safe-area-inset-bottom,0px))}
-button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 @media print{
   .toolbar,.no-print,.del,.tabbar,.info{display:none!important}
   .tab-off{display:block!important}
@@ -796,7 +799,7 @@ button.armed{background:var(--accent);color:var(--accent-ink);border-color:var(-
 
 <script>
 // versão desta cópia da ficha; tools/versao.py troca este valor antes de cada commit
-const APP_VERSION = '2026-12-26 22:27:53';
+const APP_VERSION = '2026-12-26 23:56:10';
 const STORE = 'pf2-ficha-v1';
 const ATTRS = ['FOR','DES','CON','INT','SAB','CAR'];
 const ATTR_NAMES = {FOR:'Força',DES:'Destreza',CON:'Constituição',INT:'Inteligência',SAB:'Sabedoria',CAR:'Carisma'};
@@ -879,6 +882,25 @@ const SPELL_TRADS = ['Arcanas', 'Primais', 'Ocultistas', 'Divinas'];
 function defaultTrad(){
   const t = String(v('spell.trad')).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   return ({arca:'Arcanas', prim:'Primais', ocul:'Ocultistas', divi:'Divinas'})[t.slice(0,4)] || 'Arcanas';
+}
+// ordem alfabética (sem maiúscula nem acento) pelo índice na lista salva
+const spellByName = (a, b) => String(state.spells[a].name || '').trim()
+  .localeCompare(String(state.spells[b].name || '').trim(), 'pt-BR', {sensitivity: 'base'}) || a - b;
+function sortSpellCards(parent){
+  [...parent.querySelectorAll(':scope > .spell')]
+    .sort((a, b) => spellByName(+a.querySelector('[data-p]').dataset.p.split('.')[0], +b.querySelector('[data-p]').dataset.p.split('.')[0]))
+    .forEach(c => parent.append(c));
+}
+// a reordenação espera o dedo/mouse soltar, para o card não sair de baixo de um toque em andamento
+let pointerDown = false;
+document.addEventListener('pointerdown', () => { pointerDown = true; }, true);
+['pointerup', 'pointercancel'].forEach(ev => document.addEventListener(ev, () => { pointerDown = false; }, true));
+function scheduleSpellSort(parent){
+  clearTimeout(scheduleSpellSort.t);
+  scheduleSpellSort.t = setTimeout(() => {
+    if (pointerDown) return scheduleSpellSort(parent);
+    if (parent.isConnected) sortSpellCards(parent);
+  }, 400);
 }
 function newSpell(){ return {id:newStrikeId(), name:'', type:'Magias', trad:defaultTrad(), prep:false, circle:1, actions:2, desc:'', m:false, s:false, v:false}; }
 // cards do formato anterior: guarda o que existia no texto livre
@@ -1456,8 +1478,7 @@ function renderSpells(){
     </div>`; };
   // dois grupos (preparadas e inativas) que abrem e fecham; dentro, um subgrupo por tipo, em ordem alfabética
   // (os índices continuam os da lista salva, então a ordem aqui é só visual)
-  const nameOf = i => String(state.spells[i].name || '').trim();
-  const byName = (a, b) => nameOf(a).localeCompare(nameOf(b), 'pt-BR', {sensitivity: 'base'}) || a - b;
+  const byName = spellByName;
   const idx = state.spells.map((sp, i) => i);
   const group = (g, label, list) => {
     if (!list.length) return '';
@@ -1469,14 +1490,9 @@ function renderSpells(){
     }).join('');
     return `<details class="spell-group spell-top" data-g="${g}"${spellClosed.has(g) ? '' : ' open'}><summary>${label} · ${list.length}</summary>${subs}</details>`;
   };
-  const typeRank = i => { const k = SPELL_TYPES.indexOf(state.spells[i].type); return k < 0 ? SPELL_TYPES.length : k; };
-  if (spellsFavMode){
-    // na aba Favoritos: só as magias fixadas, sem grupos, na ordem tipo e nome
-    box.innerHTML = idx.filter(i => (favSpells || []).includes(state.spells[i].id))
-      .sort((a, b) => typeRank(a) - typeRank(b) || byName(a, b)).map(i => card(state.spells[i], i)).join('');
-  } else {
-    box.innerHTML = group('prep', 'Preparadas', idx.filter(i => state.spells[i].prep)) + group('off', 'Inativas', idx.filter(i => !state.spells[i].prep));
-  }
+  // na aba Favoritos entram só as magias fixadas, com os mesmos grupos e a mesma ordem
+  const shown = spellsFavMode ? idx.filter(i => (favSpells || []).includes(state.spells[i].id)) : idx;
+  box.innerHTML = group('prep', 'Preparadas', shown.filter(i => state.spells[i].prep)) + group('off', 'Inativas', shown.filter(i => !state.spells[i].prep));
   box.querySelectorAll('[data-p]').forEach(el => {
     const [i,k] = el.dataset.p.split('.');
     const val = state.spells[i][k];
@@ -2425,6 +2441,10 @@ function onChange(e){
       document.querySelector(`[data-p="${i}.${k}"]`)?.focus();
       return;
     }
+    if (k === 'name' && e.type === 'change'){   // ao sair do campo, a magia vai para o lugar certo na ordem alfabética
+      const parent = el.closest('.spell')?.parentElement;
+      if (parent) scheduleSpellSort(parent);
+    }
   } else return;
   if (el.classList.contains('prof')) { el.dataset.r = el.value; syncProf(el); }
   if (/^lore\d+\.name$/.test(el.dataset.k || '')) renderLores();
@@ -2432,18 +2452,41 @@ function onChange(e){
   if (/^cpgear\d+\.(name|bulk)$/.test(el.dataset.k || '')) renderCpGear();
   save(); compute();
 }
-document.getElementById('strikes').addEventListener('click', e => {
-  const i = e.target.dataset.del;
-  if (i === undefined) return;
-  if (!armed(e.target, 'Remover?')) return;
-  state.strikes.splice(+i, 1); save(); renderStrikes(); compute(); syncStrikeFavs();
+// Remover / Apagar: segurar o botão por 3 s (o preenchimento mostra o progresso). Um toque rápido só mostra a dica.
+const HOLD_MS = 3000;
+const removeStrike = i => { state.strikes.splice(+i, 1); save(); renderStrikes(); compute(); syncStrikeFavs(); };
+const removeSpell = i => { state.spells.splice(+i, 1); save(); renderSpells(); compute(); syncSpellFavs(); };
+let hold = null;
+function endHold(tip){
+  if (!hold) return;
+  const h = hold; hold = null;
+  clearTimeout(h.timer);
+  h.btn.classList.remove('holding');
+  if (tip) toast('Segure o botão por 3 segundos para apagar.');
+}
+function startHold(btn){
+  if (hold || btn.disabled) return;
+  hold = {btn, timer: setTimeout(() => {
+    hold = null; btn.classList.remove('holding');
+    if (btn.dataset.pdel !== undefined) removeSpell(btn.dataset.pdel);
+    else if (btn.closest('#sheets-list')) deleteSheet(btn.dataset.del);
+    else if (btn.dataset.del !== undefined) removeStrike(btn.dataset.del);
+  }, HOLD_MS)};
+  void btn.offsetWidth;   // reinicia a transição do preenchimento
+  btn.classList.add('holding');
+}
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest('button.remove');
+  if (b && e.button === 0) startHold(b);
 });
-document.getElementById('spells').addEventListener('click', e => {
-  const i = e.target.dataset.pdel;
-  if (i === undefined) return;
-  if (!armed(e.target, 'Remover?')) return;
-  state.spells.splice(+i, 1); save(); renderSpells(); compute(); syncSpellFavs();
+document.addEventListener('pointerup', () => endHold(true));
+['pointercancel', 'dragstart'].forEach(ev => document.addEventListener(ev, () => endHold(false)));
+document.addEventListener('contextmenu', e => { if (e.target.closest('button.remove')) e.preventDefault(); });
+document.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && !e.repeat && e.target.matches?.('button.remove')){ e.preventDefault(); startHold(e.target); }
 });
+document.addEventListener('keyup', e => { if (e.key === 'Enter' || e.key === ' ') endHold(true); });
+document.addEventListener('visibilitychange', () => endHold(false));
 // lembra os grupos de magias que ficaram fechados
 document.getElementById('spells').addEventListener('toggle', e => {
   const d = e.target;
@@ -2537,14 +2580,6 @@ strikesBox.addEventListener('change', e => {
     save(); renderStrikes(); compute();
   }
 });
-// pede um segundo clique em vez de confirm()
-function armed(btn, label){
-  if (btn.classList.contains('armed')) return true;
-  const old = btn.textContent;
-  btn.classList.add('armed'); btn.textContent = label;
-  setTimeout(() => { btn.classList.remove('armed'); btn.textContent = old; }, 3000);
-  return false;
-}
 // ---------- modo claro / escuro ----------
 // sem escolha salva, segue o tema do aparelho; o botão grava "light" ou "dark" e o CSS usa :root[data-theme]
 const THEME_KEY = STORE + '-tema';
@@ -2612,9 +2647,8 @@ document.getElementById('sheets-new').onclick = () => {
 document.getElementById('sheets-list').addEventListener('click', e => {
   const o = e.target.closest('[data-open]');
   if (o && !o.disabled){ openSheet(o.dataset.open); closeSheets(); toast('Ficha aberta: ' + (state.f.name || 'Personagem sem nome')); return; }
-  const d = e.target.closest('[data-del]');
-  if (!d || !armed(d, 'Apagar?')) return;
-  const id = d.dataset.del;
+});
+function deleteSheet(id){
   try { localStorage.removeItem(sheetKey(id)); } catch(err) {}
   if (id === curId){
     const rest = sheetIds().filter(x => loadSheet(x));
@@ -2622,7 +2656,7 @@ document.getElementById('sheets-list').addEventListener('click', e => {
     else switchTo(newSheetId(), blank());
   }
   renderSheets(); toast('Ficha apagada.');
-});
+}
 // ---------- exportar / importar arquivo ----------
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closePop(); document.getElementById('io').hidden = true; } });
 function toast(msg, bad){
